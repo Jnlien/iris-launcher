@@ -1,29 +1,33 @@
 # Iris Launcher
 
-Application Windows : une grille de boutons qui ouvrent chacun un lien défini.
-Les liens sont fixés dans `links.json` ; l'app affiche sa version et se met à jour seule depuis les releases GitHub.
+Application Windows : des menus à gauche, et à droite des cartes avec image qui ouvrent chacune un lien défini.
+Menus et cartes sont fixés dans `links.json` ; l'app affiche sa version et se met à jour seule depuis les releases GitHub.
 
-## Modifier les liens
+## Modifier les menus et les cartes
 
-Éditez `links.json` :
-
-```json
-{ "name": "Panel de jeu", "url": "https://game.cloudgame.fr", "color": "#2447d6" }
-```
-
-### Logos
-
-Chaque bouton affiche le logo du site, récupéré automatiquement au lancement (service d'icônes de Google, puis `favicon.ico` du site). Hors ligne, ou si aucun logo n'est trouvé, le bouton affiche l'initiale sur sa couleur.
-
-Pour imposer un logo, déposez une image dans le dossier `icons/` et ajoutez `icon` au lien :
+Tout est défini dans `links.json` : une liste de menus (panneau de gauche), chacun avec ses cartes.
 
 ```json
-{ "name": "CloudGame.fr", "url": "https://cloudgame.fr", "color": "#c96a12", "icon": "icons/cloudgame.png" }
+{
+  "name": "Outils",
+  "icon": "code",
+  "cards": [
+    {
+      "title": "CloudGame.fr",
+      "description": "Hébergement de serveurs de jeu.",
+      "tag": "Hébergement",
+      "url": "https://cloudgame.fr",
+      "image": "images/cloudgame.png"
+    }
+  ]
+}
 ```
 
-`icon` accepte aussi une adresse `https://`.
+- **Menu** : `name`, `icon` (`home`, `grid`, `code`, `book`, `users`, `settings`, `play`, `server`, `star` ou `link`) et `cards`. Un menu avec `"all": true` affiche les cartes de tous les autres menus.
+- **Carte** : `title` et `url` sont obligatoires ; `description`, `tag`, `image` et `icon` sont facultatifs. Seules les adresses `http://` et `https://` sont acceptées pour `url`.
+- **Image** : déposez un fichier dans `images/` (idéalement en 16:9) et indiquez `"image": "images/nom.png"`, ou donnez une adresse `https://`. Sans image, la carte affiche le logo du site, récupéré automatiquement (service d'icônes de Google, puis `favicon.ico` du site), ou à défaut l'initiale du titre. `"icon": "icons/nom.png"` impose un logo.
 
-Seules les adresses `http://` et `https://` sont acceptées. Un changement de liens se diffuse en publiant une nouvelle version.
+Un changement de menus ou de cartes se diffuse en publiant une nouvelle version.
 
 ## Lancer en développement
 

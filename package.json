@@ -22,7 +22,8 @@
       "preload.js",
       "links.json",
       "renderer/**/*",
-      "icons/**/*"
+      "icons/**/*",
+      "images/**/*"
     ],
     "win": {
       "target": "nsis"

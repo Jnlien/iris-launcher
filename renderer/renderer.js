@@ -1,61 +1,148 @@
 (async function () {
   const $ = (id) => document.getElementById(id);
   const info = await window.lanceur.info();
+  const SVG = 'http://www.w3.org/2000/svg';
+
+  // Icônes disponibles pour le champ "icon" d'un menu dans links.json.
+  const ICONS = {
+    home: 'M4 11l8-7 8 7M6 10v9h12v-9',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    code: 'M8 7l-5 5 5 5M16 7l5 5-5 5',
+    book: 'M5 4h13v16H5zM9 4v16',
+    users: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5M16 4.5a3.5 3.5 0 010 6.5M18.5 15.3c1.7.7 2.7 2.3 3 4.7',
+    settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.900l2.1 2.100M17 17l2.1 2.100M4.9 19.100L7 17M17 7l2.1-2.1',
+    play: 'M7 4l13 8-13 8z',
+    server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
+    star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.3 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z',
+    link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.700l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.700l1-1',
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    check: 'M5 12l5 5 9-10'
+  };
+  function icon(name) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', ICONS[name] || ICONS.link);
+    svg.append(p);
+    return svg;
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  let active = 0;
+  let query = '';
 
   document.title = info.title;
-  $('title').textContent = info.title;
+  $('brandName').textContent = info.title;
   $('version').textContent = 'v' + info.version;
-  $('empty').hidden = info.links.length > 0;
 
-  info.links.forEach((link, index) => {
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'tile';
-    const badge = document.createElement('span');
-    badge.className = 'badge';
-    badge.style.background = link.color;
-    badge.textContent = (link.name.trim().charAt(0) || '?').toUpperCase();
-    badge.setAttribute('aria-hidden', 'true');
-    // Le logo remplace la lettre dès qu'il est chargé ; si aucun ne répond, la lettre reste.
-    const sources = link.icons.slice();
-    const img = new Image();
-    img.alt = '';
-    img.addEventListener('load', () => {
-      if (img.naturalWidth < 2) { next(); return; }
-      badge.textContent = '';
-      badge.style.background = '';
-      badge.classList.add('logo');
-      badge.append(img);
-    });
-    img.addEventListener('error', () => next());
-    function next() { if (sources.length) img.src = sources.shift(); }
-    next();
-    const txt = document.createElement('span');
-    txt.className = 'txt';
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = link.name;
-    const host = document.createElement('span');
-    host.className = 'host';
-    host.textContent = link.host;
-    txt.append(name, host);
-    btn.append(badge, txt);
-    btn.addEventListener('click', () => window.lanceur.open(index));
-    li.append(btn);
-    $('grid').append(li);
+  // Menu latéral
+  const items = info.menus.map((m, i) => {
+    const b = el('button', 'item');
+    b.type = 'button';
+    b.append(icon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
+    b.addEventListener('click', () => { active = i; render(); });
+    $('menu').append(b);
+    return b;
   });
 
+  // Les cartes sont construites une seule fois, puis affichées ou non selon le menu et la recherche.
+  const cardEls = info.cards.map((c) => {
+    const card = el('article', 'card');
+    const cover = el('div', 'cover');
+    const letter = el('span', 'letter', (c.title.trim().charAt(0) || '?').toUpperCase());
+    cover.append(letter);
+
+    function showLogo() {
+      const sources = c.logos.slice();
+      const img = new Image();
+      img.alt = '';
+      img.className = 'logo';
+      img.addEventListener('load', () => {
+        if (img.naturalWidth < 2) { next(); return; }
+        letter.remove();
+        cover.append(img);
+      });
+      img.addEventListener('error', () => next());
+      function next() { if (sources.length) img.src = sources.shift(); }
+      next();
+    }
+    if (c.image) {
+      const photo = new Image();
+      photo.alt = '';
+      photo.className = 'photo';
+      photo.addEventListener('load', () => { letter.remove(); cover.append(photo); });
+      photo.addEventListener('error', showLogo);
+      photo.src = c.image;
+    } else {
+      showLogo();
+    }
+
+    card.append(cover, el('h2', null, c.title));
+    if (c.description) card.append(el('p', 'desc', c.description));
+    if (c.tag) card.append(el('span', 'tag', c.tag));
+
+    const foot = el('div', 'foot');
+    const copy = el('button', 'btn icon');
+    copy.type = 'button';
+    copy.title = 'Copier le lien';
+    copy.setAttribute('aria-label', 'Copier le lien de ' + c.title);
+    copy.append(icon('copy'));
+    copy.addEventListener('click', async () => {
+      if (!(await window.lanceur.copy(c.id))) return;
+      copy.replaceChildren(icon('check'));
+      copy.classList.add('done');
+      setTimeout(() => { copy.replaceChildren(icon('copy')); copy.classList.remove('done'); }, 1400);
+    });
+    const open = el('button', 'btn', 'Ouvrir');
+    open.type = 'button';
+    open.setAttribute('aria-label', 'Ouvrir ' + c.title);
+    open.addEventListener('click', () => window.lanceur.open(c.id));
+    foot.append(el('span', 'host', c.host), copy, open);
+    card.append(foot);
+
+    card.dataset.search = [c.title, c.description, c.tag, c.host].join(' ').toLowerCase();
+    $('grid').append(card);
+    return card;
+  });
+
+  function render() {
+    const menu = info.menus[active];
+    items.forEach((b, i) => {
+      if (i === active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    $('menuTitle').textContent = menu ? menu.name : info.title;
+    const ids = new Set(menu ? menu.cardIds : []);
+    const q = query.trim().toLowerCase();
+    let shown = 0;
+    cardEls.forEach((card, id) => {
+      const ok = ids.has(id) && (!q || card.dataset.search.includes(q));
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    $('empty').hidden = shown > 0;
+    $('empty').textContent = !info.menus.length
+      ? 'Aucun menu défini. Ajoutez-en dans le fichier links.json, puis publiez une nouvelle version.'
+      : q ? 'Aucune carte ne correspond à « ' + query.trim() + ' » dans ce menu.' : 'Ce menu ne contient encore aucune carte.';
+  }
+  $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
+  render();
+
   const messages = {
-    dev: 'Mode développement : mises à jour désactivées.',
+    dev: 'Mode développement',
     checking: 'Recherche de mises à jour…',
     latest: 'Vous avez la dernière version.',
-    error: 'Impossible de vérifier les mises à jour pour le moment.'
+    error: 'Mises à jour injoignables pour le moment.'
   };
   window.lanceur.onUpdate((u) => {
     $('install').hidden = u.state !== 'ready';
     if (u.state === 'downloading') {
-      $('update').textContent = 'Téléchargement de la mise à jour' + (u.version ? ' ' + u.version : '') + (u.percent != null ? ' : ' + u.percent + ' %' : '…');
+      $('update').textContent = 'Téléchargement' + (u.version ? ' de la ' + u.version : '') + (u.percent != null ? ' : ' + u.percent + ' %' : '…');
     } else if (u.state === 'ready') {
       $('update').textContent = 'La version ' + u.version + ' est prête.';
     } else {

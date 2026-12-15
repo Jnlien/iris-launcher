@@ -8,19 +8,32 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="titlebar"></div>
-<main>
-  <header>
-    <h1 id="title">Mes liens</h1>
-  </header>
-  <ul id="grid"></ul>
-  <p id="empty" hidden>Aucun lien défini. Ajoutez-en dans le fichier links.json, puis publiez une nouvelle version.</p>
-</main>
-<footer>
-  <span id="version"></span>
-  <span id="update"></span>
-  <button id="install" type="button" hidden>Redémarrer et installer</button>
-</footer>
+<aside id="sidebar">
+  <div id="brand">
+    <span id="brandMark" aria-hidden="true"></span>
+    <span id="brandName">Iris Launcher</span>
+  </div>
+  <nav id="menu" aria-label="Menus"></nav>
+  <div id="status">
+    <span id="version"></span>
+    <span id="update"></span>
+    <button id="install" type="button" hidden>Redémarrer et installer</button>
+  </div>
+</aside>
+<section id="content">
+  <div id="dragbar"></div>
+  <div id="toolbar">
+    <label class="search">
+      <span class="sr">Rechercher une carte</span>
+      <input id="search" type="search" placeholder="Rechercher" autocomplete="off" spellcheck="false">
+    </label>
+  </div>
+  <div id="scroll">
+    <h1 id="menuTitle"></h1>
+    <div id="grid"></div>
+    <p id="empty" hidden></p>
+  </div>
+</section>
 <script src="renderer.js"></script>
 </body>
 </html>

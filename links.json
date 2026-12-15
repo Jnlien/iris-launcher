@@ -1,9 +1,46 @@
 {
   "title": "Iris Launcher",
-  "links": [
-    { "name": "CloudGame.fr", "url": "https://cloudgame.fr", "color": "#c96a12" },
-    { "name": "GitHub", "url": "https://github.com", "color": "#44506b" },
-    { "name": "Discord", "url": "https://discord.com/app", "color": "#7a3fc4" },
-    { "name": "YouTube", "url": "https://www.youtube.com", "color": "#c8352b" }
+  "menus": [
+    {
+      "name": "Accueil",
+      "icon": "home",
+      "all": true
+    },
+    {
+      "name": "Outils",
+      "icon": "code",
+      "cards": [
+        {
+          "title": "CloudGame.fr",
+          "description": "Hébergement de serveurs de jeu.",
+          "tag": "Hébergement",
+          "url": "https://cloudgame.fr"
+        },
+        {
+          "title": "GitHub",
+          "description": "Dépôts de code et releases.",
+          "tag": "Développement",
+          "url": "https://github.com"
+        }
+      ]
+    },
+    {
+      "name": "Communauté",
+      "icon": "users",
+      "cards": [
+        {
+          "title": "Discord",
+          "description": "Serveurs et messages.",
+          "tag": "Discussion",
+          "url": "https://discord.com/app"
+        },
+        {
+          "title": "YouTube",
+          "description": "Vidéos et chaînes.",
+          "tag": "Vidéo",
+          "url": "https://www.youtube.com"
+        }
+      ]
+    }
   ]
 }
