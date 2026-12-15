@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.0.0-beta.4] - 2026-12-15
+
 ### Modifié
 - Nouvelle interface sombre : menus prédéfinis à gauche, cartes avec image, description, étiquette et lien à droite.
 - `links.json` décrit maintenant des menus contenant des cartes.
