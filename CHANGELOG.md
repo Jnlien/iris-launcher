@@ -6,7 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
-## [1.0.0] - 2026-12-15
+## [1.0.0-beta.1] - 2026-12-15
+
+Première version publique, en pre-release.
 
 ### Ajouté
 - Grille de boutons ouvrant les liens définis dans `links.json`.

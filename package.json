@@ -1,7 +1,7 @@
 {
   "name": "iris-launcher",
   "productName": "Iris Launcher",
-  "version": "1.0.0",
+  "version": "1.0.0-beta.1",
   "description": "Des boutons qui ouvrent directement des liens définis.",
   "author": "Jnlien",
   "license": "MIT",
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --win --publish never",
+    "release:beta": "npm version prerelease --preid=beta && git push --follow-tags",
     "release:patch": "npm version patch && git push --follow-tags",
     "release:minor": "npm version minor && git push --follow-tags",
     "release:major": "npm version major && git push --follow-tags"

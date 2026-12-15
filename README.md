@@ -39,11 +39,14 @@ npm start
 
 | Commande | Exemple | Quand |
 | --- | --- | --- |
+| `npm run release:beta` | 1.0.0-beta.1 → 1.0.0-beta.2 | version de test, publiée en pre-release |
 | `npm run release:patch` | 1.0.0 → 1.0.1 | correction, changement de liens |
 | `npm run release:minor` | 1.0.0 → 1.1.0 | nouvelle fonction |
 | `npm run release:major` | 1.0.0 → 2.0.0 | changement incompatible |
 
 La commande met à jour `package.json`, crée le commit et le tag `vX.Y.Z`, puis pousse le tout. GitHub Actions compile l'installateur et publie la release ; les apps déjà installées la téléchargent au prochain lancement (ou dans les 4 heures) et proposent « Redémarrer et installer ».
+
+Une version avec suffixe (`1.0.0-beta.1`) est publiée en **pre-release** ; une version sans suffixe (`1.0.0`) en release normale. Les apps installées en bêta reçoivent les bêtas suivantes et les versions stables ; les apps en version stable ne reçoivent que les versions stables.
 
 Autre possibilité, sans tag : changez la version dans `package.json`, poussez sur `main`, puis lancez le workflow « Release Windows » à la main depuis l'onglet Actions (bouton « Run workflow », branche `main`). La release et son tag sont créés automatiquement.
 

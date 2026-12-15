@@ -37,6 +37,12 @@ jobs:
               echo "La version $VERSION est déjà publiée : augmentez la version dans package.json" && exit 1
             fi
           fi
+      - name: Marquer en pre-release si la version contient un suffixe (ex. 1.0.0-beta.1)
+        shell: bash
+        run: |
+          case "$(node -p "require('./package.json').version")" in
+            *-*) echo "EP_PRE_RELEASE=true" >> "$GITHUB_ENV" ;;
+          esac
       - run: npm ci
       - name: Compiler et publier l'installateur
         run: npx electron-builder --win --publish always
