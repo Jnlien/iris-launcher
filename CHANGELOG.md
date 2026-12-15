@@ -6,9 +6,6 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
-### Modifié
-- Liste des liens réduite à CloudGame.fr, GitHub, Discord et YouTube.
-
 ## [1.0.0] - 2026-12-15
 
 ### Ajouté
