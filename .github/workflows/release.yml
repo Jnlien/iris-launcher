@@ -1,8 +1,13 @@
 name: Release Windows
 
+# Deux façons de publier :
+#  - pousser un tag vX.Y.Z (npm run release:patch / minor / major) ;
+#  - lancer ce workflow à la main depuis l'onglet Actions, sur la branche main :
+#    la release et son tag sont alors créés à partir de la version de package.json.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,12 +21,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Vérifier que le tag correspond à package.json
+      - name: Vérifier la version
         shell: bash
         run: |
           VERSION="v$(node -p "require('./package.json').version")"
-          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "Le tag $GITHUB_REF_NAME ne correspond pas à la version $VERSION de package.json" && exit 1
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
+              echo "Le tag $GITHUB_REF_NAME ne correspond pas à la version $VERSION de package.json" && exit 1
+            fi
+          else
+            if [ "$GITHUB_REF_NAME" != "main" ]; then
+              echo "Une release manuelle se lance uniquement depuis la branche main" && exit 1
+            fi
+            if [ -n "$(git ls-remote --tags origin "refs/tags/$VERSION")" ]; then
+              echo "La version $VERSION est déjà publiée : augmentez la version dans package.json" && exit 1
+            fi
           fi
       - run: npm ci
       - name: Compiler et publier l'installateur

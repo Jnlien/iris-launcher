@@ -45,6 +45,8 @@ npm start
 
 La commande met à jour `package.json`, crée le commit et le tag `vX.Y.Z`, puis pousse le tout. GitHub Actions compile l'installateur et publie la release ; les apps déjà installées la téléchargent au prochain lancement (ou dans les 4 heures) et proposent « Redémarrer et installer ».
 
+Autre possibilité, sans tag : changez la version dans `package.json`, poussez sur `main`, puis lancez le workflow « Release Windows » à la main depuis l'onglet Actions (bouton « Run workflow », branche `main`). La release et son tag sont créés automatiquement.
+
 4. Ramenez `main` dans `dev` : `git checkout dev && git merge main && git push`.
 
 ## À savoir
