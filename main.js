@@ -15,7 +15,13 @@ function loadConfig() {
         if (u.protocol === 'https:' || u.protocol === 'http:') url = u.href;
       } catch (e) { /* lien ignoré */ }
       const color = /^#[0-9a-f]{6}$/i.test(l.color || '') ? l.color : '#2447d6';
-      return url && l.name ? { name: String(l.name), url, color } : null;
+      // Logo : fichier local du dossier icons/ ou adresse https ; sinon le logo du site est récupéré automatiquement.
+      let icon = null;
+      if (typeof l.icon === 'string') {
+        if (/^icons\/[\w.-]+\.(png|svg|ico|jpg|jpeg|webp)$/i.test(l.icon)) icon = '../' + l.icon;
+        else if (/^https:\/\//i.test(l.icon)) icon = l.icon;
+      }
+      return url && l.name ? { name: String(l.name), url, color, icon } : null;
     })
     .filter(Boolean);
   return { title: String(raw.title || 'Mes liens'), links };
@@ -76,7 +82,16 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle('get-info', () => ({
     version: app.getVersion(),
     title: config.title,
-    links: config.links.map((l) => ({ name: l.name, color: l.color, host: new URL(l.url).hostname.replace(/^www\./, '') }))
+    links: config.links.map((l) => {
+      const hostname = new URL(l.url).hostname;
+      // Ordre d'essai : logo défini dans links.json, logo du site en haute définition, favicon du site.
+      const icons = [
+        l.icon,
+        'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(hostname),
+        new URL('/favicon.ico', l.url).href
+      ].filter(Boolean);
+      return { name: l.name, color: l.color, host: hostname.replace(/^www\./, ''), icons };
+    })
   }));
   // Le rendu n'envoie qu'un numéro de bouton : impossible d'ouvrir une adresse hors de links.json.
   ipcMain.handle('open-link', (_e, index) => {

@@ -17,6 +17,20 @@
     badge.style.background = link.color;
     badge.textContent = (link.name.trim().charAt(0) || '?').toUpperCase();
     badge.setAttribute('aria-hidden', 'true');
+    // Le logo remplace la lettre dès qu'il est chargé ; si aucun ne répond, la lettre reste.
+    const sources = link.icons.slice();
+    const img = new Image();
+    img.alt = '';
+    img.addEventListener('load', () => {
+      if (img.naturalWidth < 2) { next(); return; }
+      badge.textContent = '';
+      badge.style.background = '';
+      badge.classList.add('logo');
+      badge.append(img);
+    });
+    img.addEventListener('error', () => next());
+    function next() { if (sources.length) img.src = sources.shift(); }
+    next();
     const txt = document.createElement('span');
     txt.className = 'txt';
     const name = document.createElement('span');

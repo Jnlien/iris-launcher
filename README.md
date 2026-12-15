@@ -11,6 +11,18 @@ Les liens sont fixés dans `links.json` ; l'app affiche sa version et se met à 
 { "name": "Panel de jeu", "url": "https://game.cloudgame.fr", "color": "#2447d6" }
 ```
 
+### Logos
+
+Chaque bouton affiche le logo du site, récupéré automatiquement au lancement (service d'icônes de Google, puis `favicon.ico` du site). Hors ligne, ou si aucun logo n'est trouvé, le bouton affiche l'initiale sur sa couleur.
+
+Pour imposer un logo, déposez une image dans le dossier `icons/` et ajoutez `icon` au lien :
+
+```json
+{ "name": "CloudGame.fr", "url": "https://cloudgame.fr", "color": "#c96a12", "icon": "icons/cloudgame.png" }
+```
+
+`icon` accepte aussi une adresse `https://`.
+
 Seules les adresses `http://` et `https://` sont acceptées. Un changement de liens se diffuse en publiant une nouvelle version.
 
 ## Lancer en développement

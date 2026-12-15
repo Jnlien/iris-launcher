@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Logo de chaque site sur son bouton (récupéré automatiquement, ou défini avec `icon` dans `links.json`).
+
 ## [1.0.0-beta.1] - 2026-12-15
 
 Première version publique, en pre-release.
