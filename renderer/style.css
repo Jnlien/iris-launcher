@@ -38,6 +38,7 @@ h1{margin:0 0 16px;font:700 1.35rem/1.2 var(--display)}
 
 /* Cartes */
 .card{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;transition:border-color .12s,transform .12s}
+.card{cursor:pointer}
 .card:hover{border-color:#4a4a57;transform:translateY(-2px)}
 .cover{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#1d1d25,#09090b);display:grid;place-items:center;margin-bottom:14px}
 .cover .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -56,3 +57,15 @@ h1{margin:0 0 16px;font:700 1.35rem/1.2 var(--display)}
 .btn.icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn.done{border-color:var(--accent);color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Site affiché dans l'application */
+#viewer{flex:1;min-height:0;display:flex;flex-direction:column}
+#viewbar{flex:none;display:flex;align-items:center;gap:8px;padding:0 16px 12px}
+#vInfo{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 6px;line-height:1.25}
+#vTitle{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vUrl{font:400 .72rem var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewHost{flex:1;min-height:0;border-top:1px solid var(--line);display:grid;place-items:center;color:var(--muted);padding:24px;text-align:center}
+.btn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+#viewbar.loading #vReload svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#viewbar.loading #vReload svg{animation:none}}

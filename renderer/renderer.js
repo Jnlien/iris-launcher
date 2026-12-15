@@ -15,6 +15,10 @@
     server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
     star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.3 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z',
     link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.700l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.700l1-1',
+    back: 'M15 5l-7 7 7 7',
+    forward: 'M9 5l7 7-7 7',
+    reload: 'M20 12a8 8 0 11-2.3-5.7M20 4v5h-5',
+    external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     check: 'M5 12l5 5 9-10'
   };
@@ -46,7 +50,7 @@
     const b = el('button', 'item');
     b.type = 'button';
     b.append(icon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
-    b.addEventListener('click', () => { active = i; render(); });
+    b.addEventListener('click', () => { active = i; closeSite(); render(); });
     $('menu').append(b);
     return b;
   });
@@ -93,7 +97,8 @@
     copy.title = 'Copier le lien';
     copy.setAttribute('aria-label', 'Copier le lien de ' + c.title);
     copy.append(icon('copy'));
-    copy.addEventListener('click', async () => {
+    copy.addEventListener('click', async (e) => {
+      e.stopPropagation();
       if (!(await window.lanceur.copy(c.id))) return;
       copy.replaceChildren(icon('check'));
       copy.classList.add('done');
@@ -102,13 +107,67 @@
     const open = el('button', 'btn', 'Ouvrir');
     open.type = 'button';
     open.setAttribute('aria-label', 'Ouvrir ' + c.title);
-    open.addEventListener('click', () => window.lanceur.open(c.id));
+    open.addEventListener('click', (e) => { e.stopPropagation(); openSite(c); });
+    // Toute la carte est cliquable : le site s'affiche dans l'application.
+    card.addEventListener('click', () => openSite(c));
     foot.append(el('span', 'host', c.host), copy, open);
     card.append(foot);
 
     card.dataset.search = [c.title, c.description, c.tag, c.host].join(' ').toLowerCase();
     $('grid').append(card);
     return card;
+  });
+
+  // --- Site affiché dans l'application ---
+  const host = $('viewHost');
+  let siteOpen = false;
+  function hostBounds() {
+    const r = host.getBoundingClientRect();
+    return { x: r.left, y: r.top + 1, width: r.width, height: r.height - 1 };
+  }
+  function openSite(c) {
+    siteOpen = true;
+    $('toolbar').hidden = true;
+    $('scroll').hidden = true;
+    $('viewer').hidden = false;
+    $('vTitle').textContent = c.title;
+    $('vUrl').textContent = c.host;
+    host.textContent = '';
+    window.lanceur.openInApp(c.id, hostBounds());
+  }
+  function closeSite() {
+    if (!siteOpen) return;
+    siteOpen = false;
+    window.lanceur.viewClose();
+    $('viewer').hidden = true;
+    $('toolbar').hidden = false;
+    $('scroll').hidden = false;
+  }
+  new ResizeObserver(() => { if (siteOpen) window.lanceur.viewBounds(hostBounds()); }).observe(host);
+  window.addEventListener('resize', () => { if (siteOpen) window.lanceur.viewBounds(hostBounds()); });
+  $('vBack').append(icon('back'));
+  $('vForward').append(icon('forward'));
+  $('vReload').append(icon('reload'));
+  $('vExternal').append(icon('external'));
+  $('vClose').addEventListener('click', closeSite);
+  $('vBack').addEventListener('click', () => window.lanceur.viewNav('back'));
+  $('vForward').addEventListener('click', () => window.lanceur.viewNav('forward'));
+  $('vReload').addEventListener('click', () => window.lanceur.viewNav('reload'));
+  $('vExternal').addEventListener('click', () => window.lanceur.viewNav('external'));
+  window.lanceur.onViewState((st) => {
+    if (!siteOpen) return;
+    if (st.title) $('vTitle').textContent = st.title;
+    if (st.url) { try { $('vUrl').textContent = new URL(st.url).host + new URL(st.url).pathname; } catch (e) { /* adresse inchangée */ } }
+    $('vBack').disabled = !st.canGoBack;
+    $('vForward').disabled = !st.canGoForward;
+    $('viewbar').classList.toggle('loading', !!st.loading);
+    if (st.error) {
+      // La vue est réduite pour laisser voir le message.
+      window.lanceur.viewBounds({ x: 0, y: 0, width: 0, height: 0 });
+      host.textContent = 'Ce site ne répond pas. Vérifiez votre connexion, puis cliquez sur Recharger.';
+    } else if (!st.loading) {
+      window.lanceur.viewBounds(hostBounds());
+    }
   });
 
   function render() {

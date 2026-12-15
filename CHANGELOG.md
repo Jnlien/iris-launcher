@@ -6,6 +6,10 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Un clic sur une carte affiche le site directement dans l'application (retour, suivant, recharger, ouverture dans le navigateur).
+- Carte OSINT Framework dans Accueil.
+
 ## [1.0.0-beta.4] - 2026-12-15
 
 ### Modifié

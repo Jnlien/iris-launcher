@@ -23,9 +23,11 @@ Tout est défini dans `links.json` : une liste de menus (panneau de gauche), cha
 }
 ```
 
-- **Menu** : `name`, `icon` (`home`, `grid`, `code`, `book`, `users`, `settings`, `play`, `server`, `star` ou `link`) et `cards`. Un menu avec `"all": true` affiche les cartes de tous les autres menus.
+- **Menu** : `name`, `icon` (`home`, `grid`, `code`, `book`, `users`, `settings`, `play`, `server`, `star` ou `link`) et `cards`. Un menu avec `"all": true` affiche ses propres cartes et celles de tous les autres menus.
 - **Carte** : `title` et `url` sont obligatoires ; `description`, `tag`, `image` et `icon` sont facultatifs. Seules les adresses `http://` et `https://` sont acceptées pour `url`.
 - **Image** : déposez un fichier dans `images/` (idéalement en 16:9) et indiquez `"image": "images/nom.png"`, ou donnez une adresse `https://`. Sans image, la carte affiche le logo du site, récupéré automatiquement (service d'icônes de Google, puis `favicon.ico` du site), ou à défaut l'initiale du titre. `"icon": "icons/nom.png"` impose un logo.
+
+Un clic sur une carte affiche le site dans l'application, dans une vue isolée qui garde ses connexions d'une fois sur l'autre. Un bouton permet de l'ouvrir dans le navigateur. Certains sites refusent la connexion depuis une application de ce type (connexion Google notamment) : dans ce cas, utilisez ce bouton.
 
 Un changement de menus ou de cartes se diffuse en publiant une nouvelle version.
 

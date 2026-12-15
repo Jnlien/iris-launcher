@@ -1,7 +1,8 @@
-const { app, BrowserWindow, clipboard, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, WebContentsView, clipboard, ipcMain, session, shell } = require('electron');
 const path = require('path');
 
 let win = null;
+let view = null; // site affiché dans l'application
 
 const BG = '#0b0b0d';
 const TITLEBAR_HEIGHT = 40;
@@ -83,7 +84,68 @@ function createWindow() {
   // La fenêtre ne navigue jamais ailleurs que sur sa propre page.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; view = null; });
+}
+
+// --- Site affiché dans l'application -------------------------------------------------
+// Le site s'ouvre dans une vue isolée, posée sur la zone que la page lui réserve.
+// Elle n'a accès ni à l'application ni au PC, et garde ses connexions d'une fois sur l'autre.
+const SITE_PARTITION = 'persist:sites';
+
+function isWeb(url) {
+  try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch (e) { return false; }
+}
+function cleanBounds(b) {
+  const n = (v) => Math.max(0, Math.round(Number(v) || 0));
+  return { x: n(b && b.x), y: n(b && b.y), width: n(b && b.width), height: n(b && b.height) };
+}
+function viewState(extra) {
+  if (!view) return;
+  const wc = view.webContents;
+  const nav = wc.navigationHistory;
+  send('view-state', {
+    url: wc.getURL(),
+    title: wc.getTitle(),
+    loading: wc.isLoading(),
+    canGoBack: nav ? nav.canGoBack() : false,
+    canGoForward: nav ? nav.canGoForward() : false,
+    ...extra
+  });
+}
+function closeView() {
+  if (!view) return;
+  const old = view;
+  view = null;
+  if (win && !win.isDestroyed()) win.contentView.removeChildView(old);
+  old.webContents.close();
+}
+function openView(url, bounds) {
+  closeView();
+  view = new WebContentsView({
+    webPreferences: { partition: SITE_PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false }
+  });
+  const wc = view.webContents;
+  view.setBackgroundColor('#ffffff');
+  view.setBounds(cleanBounds(bounds));
+  win.contentView.addChildView(view);
+  // Un lien qui voudrait ouvrir une nouvelle fenêtre s'ouvre dans la même vue.
+  wc.setWindowOpenHandler(({ url: target }) => {
+    if (isWeb(target)) wc.loadURL(target);
+    return { action: 'deny' };
+  });
+  // Seules les pages web sont permises (pas de file://, etc.).
+  wc.on('will-navigate', (e, target) => { if (!isWeb(target)) e.preventDefault(); });
+  ['did-start-loading', 'did-stop-loading', 'did-navigate', 'did-navigate-in-page', 'page-title-updated']
+    .forEach((evt) => wc.on(evt, () => viewState()));
+  wc.on('did-fail-load', (_e, code, _desc, _url, isMainFrame) => {
+    if (isMainFrame && code !== -3) viewState({ error: true });
+  });
+  wc.loadURL(url).catch(() => {});
+}
+function setupSiteSession() {
+  // Les sites affichés n'obtiennent ni caméra, ni micro, ni position, ni notifications.
+  const allowed = new Set(['fullscreen', 'clipboard-sanitized-write']);
+  session.fromPartition(SITE_PARTITION).setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)));
 }
 
 function setupUpdates() {
@@ -122,6 +184,23 @@ if (!app.requestSingleInstanceLock()) {
     shell.openExternal(card.url);
     return true;
   });
+  ipcMain.handle('view-open', (_e, id, bounds) => {
+    const card = config.cards[id];
+    if (!card || !win) return false;
+    openView(card.url, bounds);
+    return true;
+  });
+  ipcMain.handle('view-bounds', (_e, bounds) => { if (view) view.setBounds(cleanBounds(bounds)); });
+  ipcMain.handle('view-close', () => closeView());
+  ipcMain.handle('view-nav', (_e, action) => {
+    if (!view) return;
+    const wc = view.webContents;
+    const nav = wc.navigationHistory;
+    if (action === 'back' && nav.canGoBack()) nav.goBack();
+    else if (action === 'forward' && nav.canGoForward()) nav.goForward();
+    else if (action === 'reload') wc.reload();
+    else if (action === 'external' && isWeb(wc.getURL())) shell.openExternal(wc.getURL());
+  });
   ipcMain.handle('copy-link', (_e, id) => {
     const card = config.cards[id];
     if (!card) return false;
@@ -130,6 +209,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    setupSiteSession();
     createWindow();
     win.webContents.once('did-finish-load', setupUpdates);
   });

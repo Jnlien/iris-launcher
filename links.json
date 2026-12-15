@@ -4,7 +4,15 @@
     {
       "name": "Accueil",
       "icon": "home",
-      "all": true
+      "all": true,
+      "cards": [
+        {
+          "title": "OSINT Framework",
+          "description": "Répertoire d'outils et de ressources OSINT.",
+          "tag": "OSINT",
+          "url": "https://osintframework.com/"
+        }
+      ]
     },
     {
       "name": "Outils",

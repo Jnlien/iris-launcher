@@ -22,6 +22,17 @@
 </aside>
 <section id="content">
   <div id="dragbar"></div>
+  <div id="viewer" hidden>
+    <div id="viewbar">
+      <button class="btn" id="vClose" type="button">← Cartes</button>
+      <button class="btn icon" id="vBack" type="button" title="Page précédente" aria-label="Page précédente"></button>
+      <button class="btn icon" id="vForward" type="button" title="Page suivante" aria-label="Page suivante"></button>
+      <button class="btn icon" id="vReload" type="button" title="Recharger" aria-label="Recharger"></button>
+      <div id="vInfo"><span id="vTitle"></span><span id="vUrl"></span></div>
+      <button class="btn icon" id="vExternal" type="button" title="Ouvrir dans le navigateur" aria-label="Ouvrir dans le navigateur"></button>
+    </div>
+    <div id="viewHost"></div>
+  </div>
   <div id="toolbar">
     <label class="search">
       <span class="sr">Rechercher une carte</span>
