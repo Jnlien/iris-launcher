@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- Barre de titre intégrée au thème de l'application (clair ou sombre).
+
 ## [1.0.0-beta.2] - 2026-12-15
 
 ### Ajouté

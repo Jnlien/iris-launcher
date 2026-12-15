@@ -4,6 +4,7 @@
 
   document.title = info.title;
   $('title').textContent = info.title;
+  $('barTitle').textContent = info.title;
   $('version').textContent = 'v' + info.version;
   $('empty').hidden = info.links.length > 0;
 

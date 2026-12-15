@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
 const path = require('path');
 
 let win = null;
@@ -32,6 +32,15 @@ function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
 
+// Barre de titre intégrée : la page s'étend jusqu'en haut de la fenêtre et Windows
+// ne dessine plus que les boutons réduire / agrandir / fermer, aux couleurs du thème.
+const TITLEBAR_HEIGHT = 40;
+function themeColors() {
+  return nativeTheme.shouldUseDarkColors
+    ? { color: '#0f1524', symbolColor: '#edf0f8' }
+    : { color: '#eef1f6', symbolColor: '#131a2b' };
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 940,
@@ -39,7 +48,9 @@ function createWindow() {
     minWidth: 380,
     minHeight: 320,
     autoHideMenuBar: true,
-    backgroundColor: '#0f1524',
+    backgroundColor: themeColors().color,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { ...themeColors(), height: TITLEBAR_HEIGHT },
     title: config.title,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -52,6 +63,12 @@ function createWindow() {
   // La fenêtre ne navigue jamais ailleurs que sur sa propre page.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // Si le thème de Windows change pendant que l'app est ouverte, les boutons suivent.
+  nativeTheme.on('updated', () => {
+    if (!win || win.isDestroyed()) return;
+    win.setBackgroundColor(themeColors().color);
+    if (process.platform === 'win32') win.setTitleBarOverlay({ ...themeColors(), height: TITLEBAR_HEIGHT });
+  });
   win.on('closed', () => { win = null; });
 }
 
