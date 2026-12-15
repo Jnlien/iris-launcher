@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iris Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Mes liens</h1>
+  </header>
+  <ul id="grid"></ul>
+  <p id="empty" hidden>Aucun lien défini. Ajoutez-en dans le fichier links.json, puis publiez une nouvelle version.</p>
+</main>
+<footer>
+  <span id="version"></span>
+  <span id="update"></span>
+  <button id="install" type="button" hidden>Redémarrer et installer</button>
+</footer>
+<script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+# Iris Launcher
+
+Application Windows : une grille de boutons qui ouvrent chacun un lien défini.
+Les liens sont fixés dans `links.json` ; l'app affiche sa version et se met à jour seule depuis les releases GitHub.
+
+## Modifier les liens
+
+Éditez `links.json` :
+
+```json
+{ "name": "Panel de jeu", "url": "https://game.cloudgame.fr", "color": "#2447d6" }
+```
+
+Seules les adresses `http://` et `https://` sont acceptées. Un changement de liens se diffuse en publiant une nouvelle version.
+
+## Lancer en développement
+
+Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```
+npm install
+npm start
+```
+
+`npm run build` crée l'installateur dans `dist/` sans rien publier.
+
+## Branches
+
+| Branche | Rôle |
+| --- | --- |
+| `dev` | Travail en cours. Chaque push compile un installateur de test (onglet Actions, artefact `installateur-test`), sans rien publier. |
+| `main` | Code publié. On n'y arrive que par fusion de `dev`, et chaque version y est étiquetée `vX.Y.Z`. |
+
+## Publier une nouvelle version
+
+1. Sur `dev`, faites vos changements et notez-les dans `CHANGELOG.md` sous « Non publié ».
+2. Fusionnez `dev` dans `main` (pull request ou `git checkout main && git merge dev`).
+3. Sur `main`, renommez « Non publié » avec le numéro et la date dans `CHANGELOG.md`, faites un commit, puis lancez l'une de ces commandes :
+
+| Commande | Exemple | Quand |
+| --- | --- | --- |
+| `npm run release:patch` | 1.0.0 → 1.0.1 | correction, changement de liens |
+| `npm run release:minor` | 1.0.0 → 1.1.0 | nouvelle fonction |
+| `npm run release:major` | 1.0.0 → 2.0.0 | changement incompatible |
+
+La commande met à jour `package.json`, crée le commit et le tag `vX.Y.Z`, puis pousse le tout. GitHub Actions compile l'installateur et publie la release ; les apps déjà installées la téléchargent au prochain lancement (ou dans les 4 heures) et proposent « Redémarrer et installer ».
+
+4. Ramenez `main` dans `dev` : `git checkout dev && git merge main && git push`.
+
+## À savoir
+
+- Le dépôt doit rester **public** : la mise à jour automatique ne lit pas les dépôts privés sans jeton.
+- L'installateur n'est pas signé : Windows SmartScreen affiche un avertissement au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Un certificat de signature de code le supprime.
+- Pour une icône personnalisée, placez un fichier `build/icon.ico` (256 × 256).

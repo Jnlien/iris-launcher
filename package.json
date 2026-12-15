@@ -1,0 +1,49 @@
+{
+  "name": "iris-launcher",
+  "productName": "Iris Launcher",
+  "version": "1.0.0",
+  "description": "Des boutons qui ouvrent directement des liens définis.",
+  "author": "Jnlien",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --publish never",
+    "release:patch": "npm version patch && git push --follow-tags",
+    "release:minor": "npm version minor && git push --follow-tags",
+    "release:major": "npm version major && git push --follow-tags"
+  },
+  "build": {
+    "appId": "fr.cloudgame.iris-launcher",
+    "productName": "Iris Launcher",
+    "files": [
+      "main.js",
+      "preload.js",
+      "links.json",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Jnlien",
+        "repo": "iris-launcher",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

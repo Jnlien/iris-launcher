@@ -1,0 +1,11 @@
+{
+  "title": "Iris Launcher",
+  "links": [
+    { "name": "Panel de jeu", "url": "https://game.cloudgame.fr", "color": "#2447d6" },
+    { "name": "CloudGame.fr", "url": "https://cloudgame.fr", "color": "#c96a12" },
+    { "name": "GitHub", "url": "https://github.com", "color": "#44506b" },
+    { "name": "Discord", "url": "https://discord.com/app", "color": "#7a3fc4" },
+    { "name": "OVH Manager", "url": "https://www.ovh.com/manager/", "color": "#1f8a57" },
+    { "name": "YouTube", "url": "https://www.youtube.com", "color": "#c8352b" }
+  ]
+}
