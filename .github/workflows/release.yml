@@ -23,28 +23,43 @@ jobs:
           cache: npm
       - name: Vérifier la version
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           VERSION="v$(node -p "require('./package.json').version")"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
               echo "Le tag $GITHUB_REF_NAME ne correspond pas à la version $VERSION de package.json" && exit 1
             fi
-          else
-            if [ "$GITHUB_REF_NAME" != "main" ]; then
-              echo "Une release manuelle se lance uniquement depuis la branche main" && exit 1
-            fi
-            if [ -n "$(git ls-remote --tags origin "refs/tags/$VERSION")" ]; then
-              echo "La version $VERSION est déjà publiée : augmentez la version dans package.json" && exit 1
-            fi
+          elif [ "$GITHUB_REF_NAME" != "main" ]; then
+            echo "Une release manuelle se lance uniquement depuis la branche main" && exit 1
           fi
-      - name: Marquer en pre-release si la version contient un suffixe (ex. 1.0.0-beta.1)
-        shell: bash
-        run: |
-          case "$(node -p "require('./package.json').version")" in
-            *-*) echo "EP_PRE_RELEASE=true" >> "$GITHUB_ENV" ;;
-          esac
+          # Une release complète contient son fichier de mise à jour (.yml) : on ne la republie pas.
+          if gh release view "$VERSION" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.yml$'; then
+            echo "La version $VERSION est déjà publiée : augmentez la version dans package.json" && exit 1
+          fi
       - run: npm ci
-      - name: Compiler et publier l'installateur
-        run: npx electron-builder --win --publish always
+      - name: Compiler l'installateur
+        run: npx electron-builder --win --publish never
+      - name: Publier la release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          FILES=(dist/*.exe dist/*.exe.blockmap)
+          YML=0
+          for f in dist/latest.yml dist/beta.yml dist/alpha.yml; do
+            if [ -f "$f" ]; then FILES+=("$f"); YML=1; fi
+          done
+          if [ "$YML" = 0 ]; then echo "Fichier de mise à jour (.yml) introuvable dans dist/" && exit 1; fi
+          # Une version avec suffixe (ex. 1.0.0-beta.1) part en pre-release.
+          PRE=""
+          case "$VERSION" in *-*) PRE="--prerelease" ;; esac
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "${FILES[@]}" --clobber
+          else
+            gh release create "$VERSION" "${FILES[@]}" --target "$GITHUB_SHA" --title "Iris Launcher $VERSION" --notes "Voir CHANGELOG.md pour le détail des changements." $PRE
+          fi

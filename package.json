@@ -29,7 +29,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "Iris-Launcher-Setup-${version}.${ext}"
     },
     "publish": [
       {
@@ -38,7 +39,8 @@
         "repo": "iris-launcher",
         "releaseType": "release"
       }
-    ]
+    ],
+    "generateUpdatesFilesForAllChannels": true
   },
   "devDependencies": {
     "electron": "^45.7.0",
