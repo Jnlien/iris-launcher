@@ -836,21 +836,40 @@
   $('retry').addEventListener('click', boot);
   boot();
 
-  const messages = {
-    dev: 'Mode développement',
-    checking: 'Recherche de mises à jour…',
-    latest: 'Vous avez la dernière version.',
-    error: 'Mises à jour injoignables pour le moment.'
-  };
-  window.lanceur.onUpdate((u) => {
-    $('install').hidden = u.state !== 'ready';
-    if (u.state === 'downloading') {
-      $('update').textContent = 'Téléchargement' + (u.version ? ' de la ' + u.version : '') + (u.percent != null ? ' : ' + u.percent + ' %' : '…');
-    } else if (u.state === 'ready') {
-      $('update').textContent = 'La version ' + u.version + ' est prête.';
+  // --- Mises à jour de l'application ---
+  // L'état vient du processus principal : il vérifie au lancement, toutes les 5 minutes et sur demande.
+  function paintUpdate(u) {
+    const text = $('update');
+    const install = $('install');
+    const check = $('checkUpdate');
+    install.hidden = u.state !== 'available';
+    check.hidden = ['available', 'downloading', 'installing'].includes(u.state);
+    check.disabled = u.state === 'checking' || u.state === 'dev';
+    $('updateBar').hidden = u.state !== 'downloading';
+    text.classList.toggle('new', u.state === 'available');
+    if (u.state === 'available') {
+      text.textContent = 'Version ' + u.version + ' disponible.';
+      install.textContent = 'Mettre à jour';
+    } else if (u.state === 'downloading') {
+      text.textContent = 'Téléchargement de la ' + u.version + ' : ' + (u.percent || 0) + ' %';
+      $('updateFill').style.width = (u.percent || 0) + '%';
+    } else if (u.state === 'installing') {
+      text.textContent = 'Installation… l\'application va redémarrer.';
+    } else if (u.state === 'checking') {
+      text.textContent = 'Recherche de mises à jour…';
+    } else if (u.state === 'latest') {
+      const at = u.checkedAt ? new Date(u.checkedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+      text.textContent = 'Vous avez la dernière version.' + (at ? ' Vérifié à ' + at + '.' : '');
+    } else if (u.state === 'error') {
+      text.textContent = 'Vérification impossible pour le moment.';
+    } else if (u.state === 'dev') {
+      text.textContent = 'Mode développement';
     } else {
-      $('update').textContent = messages[u.state] || '';
+      text.textContent = '';
     }
-  });
+  }
+  window.lanceur.onUpdate(paintUpdate);
+  window.lanceur.updateState().then(paintUpdate);
+  $('checkUpdate').addEventListener('click', () => window.lanceur.checkUpdate());
   $('install').addEventListener('click', () => window.lanceur.installUpdate());
 })();

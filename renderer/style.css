@@ -201,3 +201,12 @@ body.adminMode .search{visibility:hidden}
 .barRow .n{font-variant-numeric:tabular-nums;color:var(--muted)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3a3a45;margin-right:8px}
 .dot.on{background:#5fd08a}
+
+/* Mises à jour, en bas du panneau de gauche */
+#checkUpdate{align-self:flex-start;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:none;color:var(--ink);font-size:.78rem;font-weight:600;cursor:pointer}
+#checkUpdate:hover{border-color:var(--ink)}
+#checkUpdate:disabled{opacity:.5;cursor:default;border-color:var(--line)}
+#install{background:var(--accent);color:#0b0b0d}
+#update.new{color:var(--ink);font-weight:600}
+#updateBar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+#updateFill{display:block;height:100%;width:0;border-radius:2px;background:var(--accent);transition:width .3s}

@@ -6,6 +6,13 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Icône Iris pour l'application, l'installateur et la fenêtre.
+- Bouton « Vérifier les mises à jour ».
+
+### Modifié
+- Mises à jour : vérification au lancement puis toutes les 5 minutes ; une nouvelle version est annoncée avec un bouton « Mettre à jour », et rien n'est téléchargé avant validation.
+
 ## [1.1.0-beta.1] - 2026-12-16
 
 Même contenu que la 1.0.0-beta.10, republié sous un numéro que GitHub classe correctement : sa liste de

@@ -23,10 +23,12 @@
       "app.config.json",
       "renderer/**/*",
       "icons/**/*",
-      "images/**/*"
+      "images/**/*",
+      "build/icon.png"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": true,

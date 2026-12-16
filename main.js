@@ -286,6 +286,7 @@ function createSplash() {
     transparent: true,
     backgroundColor: '#00000000',
     title: TITLE,
+    icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   splash.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
@@ -313,6 +314,7 @@ function createWindow() {
     autoHideMenuBar: true,
     backgroundColor: BG,
     title: TITLE,
+    icon: path.join(__dirname, 'build', 'icon.png'),
     // Barre de titre intégrée : Windows ne dessine que les boutons réduire / agrandir / fermer.
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: BG, symbolColor: '#f2f2f4', height: TITLEBAR_HEIGHT },
@@ -391,20 +393,46 @@ function setupSiteSession() {
   session.fromPartition(SITE_PARTITION).setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)));
 }
 
+// --- Mises à jour de l'application ---------------------------------------------------
+// L'application vérifie au lancement, puis toutes les 5 minutes, et sur demande.
+// Rien n'est téléchargé sans accord : l'utilisateur valide, puis l'installation redémarre l'application.
+const UPDATE_EVERY_MS = 5 * 60 * 1000;
+let updater = null;
+let updateState = { state: 'idle' };
+function setUpdate(next) {
+  updateState = next;
+  send('update', updateState);
+}
+function checkForUpdate(manual) {
+  if (!updater) { setUpdate({ state: 'dev' }); return; }
+  // Une mise à jour déjà trouvée ou en cours de téléchargement n'est pas relancée.
+  if (['available', 'downloading', 'installing'].includes(updateState.state)) return;
+  if (manual) setUpdate({ state: 'checking' });
+  updater.checkForUpdates().catch(() => { if (manual) setUpdate({ state: 'error' }); });
+}
 function setupUpdates() {
-  if (!app.isPackaged) { send('update', { state: 'dev' }); return; }
-  const { autoUpdater } = require('electron-updater');
-  autoUpdater.autoDownload = true;
-  autoUpdater.on('checking-for-update', () => send('update', { state: 'checking' }));
-  autoUpdater.on('update-available', (i) => send('update', { state: 'downloading', version: i.version }));
-  autoUpdater.on('update-not-available', () => send('update', { state: 'latest' }));
-  autoUpdater.on('download-progress', (p) => send('update', { state: 'downloading', percent: Math.round(p.percent) }));
-  autoUpdater.on('update-downloaded', (i) => send('update', { state: 'ready', version: i.version }));
-  autoUpdater.on('error', () => send('update', { state: 'error' }));
-  ipcMain.handle('install-update', () => autoUpdater.quitAndInstall());
-  autoUpdater.checkForUpdates().catch(() => send('update', { state: 'error' }));
-  // Nouvelle vérification toutes les 4 heures tant que l'app reste ouverte.
-  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 4 * 60 * 60 * 1000);
+  ipcMain.handle('update-state', () => updateState);
+  ipcMain.handle('update-check', () => checkForUpdate(true));
+  ipcMain.handle('update-install', () => {
+    if (!updater || updateState.state !== 'available') return;
+    setUpdate({ state: 'downloading', version: updateState.version, percent: 0 });
+    updater.downloadUpdate().catch(() => setUpdate({ state: 'error' }));
+  });
+  if (!app.isPackaged) { setUpdate({ state: 'dev' }); return; }
+  updater = require('electron-updater').autoUpdater;
+  updater.autoDownload = false;
+  updater.autoInstallOnAppQuit = false;
+  updater.on('update-available', (i) => setUpdate({ state: 'available', version: i.version }));
+  updater.on('update-not-available', () => setUpdate({ state: 'latest', checkedAt: Date.now() }));
+  updater.on('download-progress', (p) => setUpdate({ state: 'downloading', version: updateState.version, percent: Math.round(p.percent) }));
+  updater.on('update-downloaded', (i) => {
+    // L'utilisateur a déjà validé : l'installation démarre et l'application se relance.
+    setUpdate({ state: 'installing', version: i.version });
+    setTimeout(() => updater.quitAndInstall(true, true), 1200);
+  });
+  updater.on('error', () => { if (updateState.state !== 'latest') setUpdate({ state: 'error' }); });
+  checkForUpdate(false);
+  setInterval(() => checkForUpdate(false), UPDATE_EVERY_MS);
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -491,7 +519,7 @@ if (!app.requestSingleInstanceLock()) {
     setupSiteSession();
     createSplash();
     createWindow();
-    win.webContents.once('did-finish-load', setupUpdates);
+    setupUpdates();
   });
   app.on('window-all-closed', () => app.quit());
 }

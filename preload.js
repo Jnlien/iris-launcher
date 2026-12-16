@@ -17,7 +17,9 @@ contextBridge.exposeInMainWorld('lanceur', {
   viewClose: () => ipcRenderer.invoke('view-close'),
   viewNav: (action) => ipcRenderer.invoke('view-nav', action),
   onViewState: (cb) => ipcRenderer.on('view-state', (_e, data) => cb(data)),
-  installUpdate: () => ipcRenderer.invoke('install-update'),
+  updateState: () => ipcRenderer.invoke('update-state'),
+  checkUpdate: () => ipcRenderer.invoke('update-check'),
+  installUpdate: () => ipcRenderer.invoke('update-install'),
   onLive: (cb) => ipcRenderer.on('live', (_e, data) => cb(data)),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, data) => cb(data))
 });

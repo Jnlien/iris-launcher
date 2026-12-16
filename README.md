@@ -74,7 +74,7 @@ npm start
 | `npm run release:minor` | 1.0.0 → 1.1.0 | nouvelle fonction |
 | `npm run release:major` | 1.0.0 → 2.0.0 | changement incompatible |
 
-La commande met à jour `package.json`, crée le commit et le tag `vX.Y.Z`, puis pousse le tout. GitHub Actions compile l'installateur et publie la release ; les apps déjà installées la téléchargent au prochain lancement (ou dans les 4 heures) et proposent « Redémarrer et installer ».
+La commande met à jour `package.json`, crée le commit et le tag `vX.Y.Z`, puis pousse le tout. GitHub Actions compile l'installateur et publie la release ; les apps déjà installées la détectent au lancement ou dans les 5 minutes et affichent un bouton « Mettre à jour » ; le téléchargement ne démarre qu'après validation, puis l'application redémarre.
 
 Une version avec suffixe (`1.0.0-beta.1`) est publiée en **pre-release** ; une version sans suffixe (`1.0.0`) en release normale. Les apps installées en bêta reçoivent les bêtas suivantes et les versions stables ; les apps en version stable ne reçoivent que les versions stables.
 
@@ -88,4 +88,4 @@ Autre possibilité, sans tag : changez la version dans `package.json`, poussez s
 
 - Le dépôt doit rester **public** : la mise à jour automatique ne lit pas les dépôts privés sans jeton.
 - L'installateur n'est pas signé : Windows SmartScreen affiche un avertissement au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Un certificat de signature de code le supprime.
-- Pour une icône personnalisée, placez un fichier `build/icon.ico` (256 × 256).
+- L'icône de l'application est `build/icon.ico`, générée à partir de `build/icon.svg`.
