@@ -591,9 +591,9 @@
     const grid = el('div', 'agrid');
     const name = input(m.name, 'Nom du menu', 64);
     const picker = iconPicker(m.icon || 'link');
+    const tier = select([[0, 'Ouvert à tous'], [1, 'Réservé Premium (et Premium+)'], [2, 'Réservé Premium+']], m.tier || 0);
     grid.append(field('Nom', name), picker.node, field('Accès (un menu réservé reste visible, mais verrouillé)', tier));
     const all = check('Affiche aussi les cartes de tous les autres menus', m.all);
-    const tier = select([[0, 'Ouvert à tous'], [1, 'Réservé Premium (et Premium+)'], [2, 'Réservé Premium+']], m.tier || 0);
     const roles = rolePicker(m.roles || []);
     const btns = el('div', 'abtns');
     (extra || []).forEach((b) => btns.append(b));
