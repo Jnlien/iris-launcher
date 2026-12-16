@@ -62,7 +62,7 @@
     const b = el('button', 'item');
     b.type = 'button';
     b.append(icon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
-    b.addEventListener('click', () => { active = i; closeSite(); render(); });
+    b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); render(); });
     $('menu').append(b);
     return b;
   });
@@ -139,6 +139,7 @@
     return { x: r.left, y: r.top + 1, width: r.width, height: r.height - 1 };
   }
   function openSite(c) {
+    closeProfile();
     siteOpen = true;
     $('toolbar').hidden = true;
     $('scroll').hidden = true;
@@ -206,6 +207,136 @@
 
   // --- Compte ---
   const ROLE_NAMES = { admin: 'Administrateur', membre: 'Membre' };
+  let me = null;          // compte connecté
+  let pendingAvatar;      // undefined = photo inchangée, null = retirée, texte = nouvelle image
+  let profileOpen = false;
+
+  function paintAvatar(node, username, avatar) {
+    node.replaceChildren();
+    if (avatar) {
+      const img = new Image();
+      img.alt = '';
+      img.src = avatar;
+      node.append(img);
+    } else {
+      node.textContent = (Array.from(username.trim())[0] || '?').toUpperCase();
+    }
+  }
+  function paintAccount() {
+    $('accName').textContent = me.username;
+    paintAvatar($('accAvatar'), me.username, me.avatar);
+  }
+  function say(id, text, bad) {
+    $(id).textContent = text || '';
+    $(id).classList.toggle('bad', !!bad);
+  }
+
+  function openProfile() {
+    closeSite();
+    profileOpen = true;
+    pendingAvatar = undefined;
+    $('toolbar').hidden = true;
+    $('scroll').hidden = true;
+    $('profile').hidden = false;
+    $('accountBtn').setAttribute('aria-current', 'page');
+    $('pUser').value = me.username;
+    $('pRole').textContent = ROLE_NAMES[me.role] || me.role;
+    $('sEmail').value = me.email;
+    $('sNew').value = '';
+    $('sCurrent').value = '';
+    $('pFile').value = '';
+    paintAvatar($('pAvatar'), me.username, me.avatar);
+    say('profileMsg', '');
+    say('securityMsg', '');
+  }
+  function closeProfile() {
+    if (!profileOpen) return;
+    profileOpen = false;
+    $('profile').hidden = true;
+    $('accountBtn').removeAttribute('aria-current');
+    $('toolbar').hidden = false;
+    $('scroll').hidden = false;
+  }
+  $('accountBtn').addEventListener('click', () => (profileOpen ? closeProfile() : openProfile()));
+  $('pClose').addEventListener('click', closeProfile);
+
+  // La photo choisie est recadrée au carré et réduite à 256 px avant l'envoi.
+  $('pFile').addEventListener('change', () => {
+    const file = $('pFile').files[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { say('profileMsg', 'Choisissez une image JPEG, PNG ou WebP.', true); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#111114';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        pendingAvatar = canvas.toDataURL('image/jpeg', 0.86);
+        paintAvatar($('pAvatar'), me.username, pendingAvatar);
+        say('profileMsg', 'Nouvelle photo prête : enregistrez le profil pour la garder.');
+      };
+      img.onerror = () => say('profileMsg', "Cette image n'a pas pu être lue.", true);
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  $('pRemove').addEventListener('click', () => {
+    pendingAvatar = null;
+    $('pFile').value = '';
+    paintAvatar($('pAvatar'), $('pUser').value || me.username, null);
+    say('profileMsg', 'Photo retirée : enregistrez le profil pour confirmer.');
+  });
+
+  // Résultat d'une modification : compte à jour, session expirée ou message d'erreur.
+  function afterSave(result, msgId, okText) {
+    if (result.ok) {
+      me = result.user;
+      paintAccount();
+      say(msgId, okText);
+      return true;
+    }
+    if (result.expired) { closeProfile(); apply(result, 'login'); return false; }
+    say(msgId, result.message, true);
+    return false;
+  }
+  $('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('.primary');
+    const form = { username: $('pUser').value.trim() };
+    if (pendingAvatar !== undefined) form.avatar = pendingAvatar;
+    button.disabled = true;
+    say('profileMsg', '');
+    try {
+      if (afterSave(await window.lanceur.saveProfile(form), 'profileMsg', 'Profil enregistré.')) {
+        pendingAvatar = undefined;
+        $('pUser').value = me.username;
+        paintAvatar($('pAvatar'), me.username, me.avatar);
+      }
+    } finally { button.disabled = false; }
+  });
+  $('securityForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = e.target.querySelector('.primary');
+    const form = { email: $('sEmail').value.trim(), newPassword: $('sNew').value, currentPassword: $('sCurrent').value };
+    if (!form.currentPassword) { say('securityMsg', 'Saisissez votre mot de passe actuel.', true); return; }
+    button.disabled = true;
+    say('securityMsg', '');
+    try {
+      if (afterSave(await window.lanceur.saveSecurity(form), 'securityMsg', 'E-mail et mot de passe à jour.')) {
+        $('sNew').value = '';
+        $('sCurrent').value = '';
+        $('sEmail').value = me.email;
+      }
+    } finally { button.disabled = false; }
+  });
+
   function showAuth(which, message) {
     document.body.classList.add('locked');
     $('authWait').hidden = which !== 'wait';
@@ -220,8 +351,8 @@
   function apply(result, from) {
     if (result.state === 'in') {
       info = { menus: result.menus, cards: result.cards };
-      $('accName').textContent = result.user.username;
-      $('accRole').textContent = ROLE_NAMES[result.user.role] || result.user.role;
+      me = result.user;
+      paintAccount();
       $('loginPass').value = '';
       $('regPass').value = '';
       buildCatalog();
@@ -230,6 +361,7 @@
     } else if (result.state === 'offline') {
       showAuth('offline', result.message);
     } else {
+      me = null;
       showAuth(from === 'register' ? 'register' : 'login', result.message);
     }
   }
@@ -258,6 +390,7 @@
   $('toLogin').addEventListener('click', () => showAuth('login'));
   $('logout').addEventListener('click', async () => {
     closeSite();
+    closeProfile();
     apply(await window.lanceur.logout(), 'login');
   });
   async function boot() {

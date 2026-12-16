@@ -51,6 +51,50 @@ function createStore(env) {
       return rows[0] || null;
     },
 
+    async getUserById(id) {
+      const rows = await pool.query('SELECT ' + USER_COLS + ' FROM users WHERE id = ? LIMIT 1', [id]);
+      return rows[0] || null;
+    },
+
+    // Modifie le pseudo et/ou l'e-mail ; DUPLICATE si un autre compte les utilise déjà.
+    async updateUser(id, { username, email }) {
+      try {
+        await pool.query('UPDATE users SET username = ?, email = ? WHERE id = ?', [username, email, id]);
+      } catch (e) {
+        if (e && (e.errno === 1062 || e.code === 'ER_DUP_ENTRY')) {
+          const dup = new Error('duplicate');
+          dup.code = 'DUPLICATE';
+          throw dup;
+        }
+        throw e;
+      }
+    },
+
+    async setPassword(id, passwordHash) {
+      await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+    },
+
+    // Après un changement de mot de passe : ferme toutes les autres sessions du compte.
+    async deleteOtherSessions(userId, keepHash) {
+      await pool.query('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', [userId, keepHash]);
+    },
+
+    async getAvatar(userId) {
+      const rows = await pool.query('SELECT mime, data FROM avatars WHERE user_id = ? LIMIT 1', [userId]);
+      return rows[0] ? { mime: rows[0].mime, data: rows[0].data } : null;
+    },
+
+    async setAvatar(userId, mime, data) {
+      await pool.query(
+        'INSERT INTO avatars (user_id, mime, data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE mime = VALUES(mime), data = VALUES(data)',
+        [userId, mime, data]
+      );
+    },
+
+    async deleteAvatar(userId) {
+      await pool.query('DELETE FROM avatars WHERE user_id = ?', [userId]);
+    },
+
     async touchLogin(userId) {
       await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [userId]);
     },

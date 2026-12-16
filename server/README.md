@@ -58,6 +58,8 @@ L'application n'accepte qu'une adresse en `https://`. Placez l'API derrière vot
 </VirtualHost>
 ```
 
+Avec Nginx, l'équivalent est un bloc `location /` avec `proxy_pass http://127.0.0.1:3000;` et les en-têtes `X-Forwarded-For` et `X-Forwarded-Proto`. Prévoyez `client_max_body_size 512k;` : l'envoi d'une photo de profil dépasse la limite d'une requête ordinaire.
+
 Modules nécessaires : `proxy`, `proxy_http`, `headers`. Gardez `TRUST_PROXY=1` dans `.env` et n'ouvrez pas le port 3000 vers l'extérieur.
 
 Indiquez ensuite l'adresse dans `app.config.json`, à la racine du dépôt (`"api": "https://api.exemple.fr"`), puis publiez une nouvelle version de l'application.
@@ -80,16 +82,20 @@ Dans `links.json`, un menu ou une carte peut porter `"roles": ["staff", "modo"]`
 | POST | `/auth/login` | Connecte (`identifier` = pseudo ou e-mail, `password`) |
 | POST | `/auth/logout` | Ferme la session courante |
 | GET | `/me` | Compte connecté |
+| PATCH | `/me` | Modifie le pseudo et la photo de profil (`username`, `avatar`) |
+| POST | `/me/security` | Modifie l'e-mail et le mot de passe (`currentPassword` obligatoire) |
 | GET | `/catalog` | Menus et cartes visibles par le compte connecté |
 | GET | `/health` | Vérifie que l'API répond |
 
-`/auth/logout`, `/me` et `/catalog` demandent l'en-tête `Authorization: Bearer <jeton>`, avec le jeton reçu à la connexion.
+`/auth/logout`, `/me`, `/me/security` et `/catalog` demandent l'en-tête `Authorization: Bearer <jeton>`, avec le jeton reçu à la connexion.
 
 ## Sécurité
 
 - Mots de passe : seule une empreinte scrypt salée est stockée.
 - Sessions : la base ne garde que l'empreinte du jeton ; il expire après `SESSION_DAYS` jours.
 - Connexion et inscription sont limitées à 20 essais par quart d'heure et par adresse IP.
+- Photos de profil : réduites à 256 px par l'application, stockées dans la table `avatars`, 200 Ko au maximum, JPEG, PNG ou WebP uniquement.
+- Changer de mot de passe ferme toutes les autres sessions du compte.
 - Pas encore de vérification d'e-mail ni de « mot de passe oublié » : pour dépanner un compte, il faut passer par la base.
 
 ## Essayer sans base

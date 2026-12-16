@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('lanceur', {
   login: (form) => ipcRenderer.invoke('auth-login', form),
   register: (form) => ipcRenderer.invoke('auth-register', form),
   logout: () => ipcRenderer.invoke('auth-logout'),
+  saveProfile: (form) => ipcRenderer.invoke('profile-save', form),
+  saveSecurity: (form) => ipcRenderer.invoke('security-save', form),
   open: (id) => ipcRenderer.invoke('open-link', id),
   copy: (id) => ipcRenderer.invoke('copy-link', id),
   openInApp: (id, bounds) => ipcRenderer.invoke('view-open', id, bounds),

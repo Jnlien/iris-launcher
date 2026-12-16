@@ -133,12 +133,34 @@ function publicState(state) {
     cards: catalog.cards.map(({ url, ...rest }) => rest)
   };
 }
+const AVATAR = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+// Ne garde du compte reçu que ce que la page affiche ; la photo doit être une image encodée, rien d'autre.
+function cleanUser(u) {
+  const avatar = typeof u.avatar === 'string' && u.avatar.length < 400000 && AVATAR.test(u.avatar) ? u.avatar : null;
+  return { username: String(u.username || ''), email: String(u.email || ''), role: String(u.role || ''), avatar };
+}
+// Modification du profil : renvoie le compte à jour, ou le message d'erreur du serveur.
+async function updateAccount(method, pathname, body) {
+  const r = await api(method, pathname, body);
+  if (r.status === 200 && r.data && r.data.user) {
+    user = cleanUser(r.data.user);
+    return { ok: true, user };
+  }
+  if (r.status === 401) {
+    saveToken(null);
+    return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') };
+  }
+  const message = r.status === 413
+    ? 'Image refusée : elle est trop volumineuse pour le serveur.'
+    : (r.data && r.data.message) || 'Modification impossible. Réessayez.';
+  return { ok: false, message };
+}
 // Charge le compte et ses cartes avec le jeton courant.
 async function loadAccount() {
   if (!token) return signedOut();
   const r = await api('GET', '/catalog');
   if (r.status === 200 && r.data && r.data.user) {
-    user = { username: String(r.data.user.username || ''), role: String(r.data.user.role || '') };
+    user = cleanUser(r.data.user);
     catalog = buildCatalog(r.data.menus);
     return publicState('in');
   }
@@ -282,6 +304,18 @@ if (!app.requestSingleInstanceLock()) {
     email: String((form && form.email) || ''),
     password: String((form && form.password) || '')
   }));
+  ipcMain.handle('profile-save', (_e, form) => {
+    const body = { username: String((form && form.username) || '') };
+    // avatar absent = photo inchangée ; null = photo retirée.
+    if (form && form.avatar === null) body.avatar = null;
+    else if (form && typeof form.avatar === 'string') body.avatar = form.avatar;
+    return updateAccount('PATCH', '/me', body);
+  });
+  ipcMain.handle('security-save', (_e, form) => {
+    const body = { currentPassword: String((form && form.currentPassword) || ''), email: String((form && form.email) || '') };
+    if (form && form.newPassword) body.newPassword = String(form.newPassword);
+    return updateAccount('POST', '/me/security', body);
+  });
   ipcMain.handle('auth-logout', async () => {
     if (token) await api('POST', '/auth/logout');
     saveToken(null);

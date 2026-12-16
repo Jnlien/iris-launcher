@@ -23,7 +23,7 @@
     </form>
     <form id="registerForm" hidden novalidate>
       <h1>Créer un compte</h1>
-      <div class="field"><label for="regUser">Pseudo</label><input id="regUser" type="text" autocomplete="username" spellcheck="false" maxlength="24"></div>
+      <div class="field"><label for="regUser">Pseudo</label><input id="regUser" type="text" autocomplete="username" spellcheck="false" maxlength="24"><span class="hint">3 à 24 caractères, sans espace, « @ » ni virgule.</span></div>
       <div class="field"><label for="regEmail">Adresse e-mail</label><input id="regEmail" type="email" autocomplete="email" spellcheck="false"></div>
       <div class="field"><label for="regPass">Mot de passe</label><input id="regPass" type="password" autocomplete="new-password"><span class="hint">8 caractères au minimum.</span></div>
       <p class="formError" id="registerError" role="alert"></p>
@@ -42,11 +42,6 @@
     <span id="brandName">Iris Launcher</span>
   </div>
   <nav id="menu" aria-label="Menus"></nav>
-  <div id="account">
-    <span id="accName"></span>
-    <span id="accRole"></span>
-    <button id="logout" type="button">Se déconnecter</button>
-  </div>
   <div id="status">
     <span id="version"></span>
     <span id="update"></span>
@@ -54,7 +49,44 @@
   </div>
 </aside>
 <section id="content">
-  <div id="dragbar"></div>
+  <div id="topbar">
+    <button id="accountBtn" type="button" title="Mon profil">
+      <span class="avatar" id="accAvatar" aria-hidden="true"></span>
+      <span id="accName"></span>
+    </button>
+  </div>
+  <div id="profile" hidden>
+    <div class="profHead">
+      <button class="btn" id="pClose" type="button">← Cartes</button>
+      <h1>Mon profil</h1>
+    </div>
+    <div class="profGrid">
+      <form id="profileForm" class="panel" novalidate>
+        <h2>Profil</h2>
+        <div class="photoRow">
+          <span class="avatar big" id="pAvatar" aria-hidden="true"></span>
+          <div class="photoBtns">
+            <label class="btn" for="pFile">Choisir une image</label>
+            <input id="pFile" class="sr" type="file" accept="image/png,image/jpeg,image/webp">
+            <button class="btn" id="pRemove" type="button">Retirer la photo</button>
+          </div>
+        </div>
+        <div class="field"><label for="pUser">Pseudo</label><input id="pUser" type="text" autocomplete="username" spellcheck="false" maxlength="24"><span class="hint">3 à 24 caractères, sans espace, « @ » ni virgule.</span></div>
+        <p class="hint">Rôle : <span id="pRole"></span></p>
+        <p class="formMsg" id="profileMsg" role="status"></p>
+        <button class="primary" type="submit">Enregistrer le profil</button>
+      </form>
+      <form id="securityForm" class="panel" novalidate>
+        <h2>E-mail et mot de passe</h2>
+        <div class="field"><label for="sEmail">Adresse e-mail</label><input id="sEmail" type="email" autocomplete="email" spellcheck="false"></div>
+        <div class="field"><label for="sNew">Nouveau mot de passe</label><input id="sNew" type="password" autocomplete="new-password"><span class="hint">Laissez vide pour le garder. 8 caractères au minimum.</span></div>
+        <div class="field"><label for="sCurrent">Mot de passe actuel</label><input id="sCurrent" type="password" autocomplete="current-password"><span class="hint">Demandé pour confirmer ces changements.</span></div>
+        <p class="formMsg" id="securityMsg" role="status"></p>
+        <button class="primary" type="submit">Mettre à jour</button>
+      </form>
+    </div>
+    <button class="btn" id="logout" type="button">Se déconnecter</button>
+  </div>
   <div id="viewer" hidden>
     <div id="viewbar">
       <button class="btn" id="vClose" type="button">← Cartes</button>

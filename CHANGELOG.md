@@ -6,6 +6,13 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Page « Mon profil » : pseudo, photo de profil, e-mail, mot de passe, déconnexion.
+- Les pseudos acceptent les caractères spéciaux et les lettres de toutes langues.
+
+### Modifié
+- Le compte connecté s'affiche dans une barre en haut de l'application, avec sa photo.
+
 ## [1.0.0-beta.6] - 2026-12-16
 
 ### Ajouté

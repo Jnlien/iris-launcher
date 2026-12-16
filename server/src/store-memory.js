@@ -3,6 +3,7 @@
 function createStore() {
   const users = [];
   const sessions = new Map();
+  const avatars = new Map();
   let catalog = [];
   let nextId = 1;
 
@@ -25,6 +26,26 @@ function createStore() {
       const v = identifier.toLowerCase();
       return users.find((x) => x.username.toLowerCase() === v || x.email.toLowerCase() === v) || null;
     },
+    async getUserById(id) { return users.find((x) => x.id === id) || null; },
+    async updateUser(id, { username, email }) {
+      const u = username.toLowerCase();
+      const m = email.toLowerCase();
+      if (users.some((x) => x.id !== id && (x.username.toLowerCase() === u || x.email.toLowerCase() === m))) {
+        const dup = new Error('duplicate');
+        dup.code = 'DUPLICATE';
+        throw dup;
+      }
+      const user = users.find((x) => x.id === id);
+      user.username = username;
+      user.email = email;
+    },
+    async setPassword(id, passwordHash) { users.find((x) => x.id === id).passwordHash = passwordHash; },
+    async deleteOtherSessions(userId, keepHash) {
+      for (const [hash, s] of sessions) if (s.userId === userId && hash !== keepHash) sessions.delete(hash);
+    },
+    async getAvatar(userId) { return avatars.get(userId) || null; },
+    async setAvatar(userId, mime, data) { avatars.set(userId, { mime, data }); },
+    async deleteAvatar(userId) { avatars.delete(userId); },
     async touchLogin() {},
     async createSession(userId, hash, days) {
       sessions.set(hash, { userId, expires: Date.now() + days * 86400000 });

@@ -55,3 +55,13 @@ CREATE TABLE IF NOT EXISTS cards (
   KEY ix_cards_menu (menu_id, position),
   CONSTRAINT fk_cards_menu FOREIGN KEY (menu_id) REFERENCES menus (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Photo de profil : une image par compte, réduite par l'application avant l'envoi.
+CREATE TABLE IF NOT EXISTS avatars (
+  user_id    INT UNSIGNED NOT NULL,
+  mime       VARCHAR(32)  NOT NULL,
+  data       MEDIUMBLOB   NOT NULL,
+  updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_avatars_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
