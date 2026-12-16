@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('lanceur', {
   appInfo: () => ipcRenderer.invoke('app-info'),
+  ready: () => ipcRenderer.invoke('app-ready'),
   boot: () => ipcRenderer.invoke('auth-boot'),
   login: (form) => ipcRenderer.invoke('auth-login', form),
   register: (form) => ipcRenderer.invoke('auth-register', form),

@@ -6,6 +6,11 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.0.0-beta.9] - 2026-12-16
+
+### Ajouté
+- Écran de démarrage : une petite fenêtre avec le logo animé s'affiche pendant le chargement, puis laisse place à l'application.
+
 ### Ajouté
 - Mises à jour en direct : un menu, une carte ou un rôle modifié dans l'administration apparaît tout de suite chez tous les comptes connectés, sans se reconnecter.
 - Verrouillage en direct : un compte verrouillé est bloqué immédiatement, avec une fenêtre qui l'en informe.

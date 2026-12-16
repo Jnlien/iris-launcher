@@ -732,7 +732,8 @@
 
   async function boot() {
     showAuth('wait');
-    apply(await window.lanceur.boot(), 'login');
+    try { apply(await window.lanceur.boot(), 'login'); }
+    finally { window.lanceur.ready(); } // l'écran de démarrage laisse la place à l'application
   }
   $('retry').addEventListener('click', boot);
   boot();

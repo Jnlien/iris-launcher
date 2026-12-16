@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 let win = null;
+let splash = null; // petite fenêtre de démarrage avec le logo
 let view = null; // site affiché dans l'application
 
 const BG = '#0b0b0d';
@@ -262,8 +263,49 @@ function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
 
+// --- Écran de démarrage --------------------------------------------------------------
+// Une petite fenêtre avec le logo s'affiche tout de suite. La fenêtre principale se prépare
+// derrière et ne la remplace qu'une fois la connexion au serveur terminée.
+const SPLASH_MIN_MS = 1800;   // le temps de voir l'animation du logo
+const SPLASH_MAX_MS = 15000;  // au-delà, l'application s'affiche quoi qu'il arrive
+let splashShownAt = 0;
+let mainRevealed = false;
+
+function createSplash() {
+  splash = new BrowserWindow({
+    width: 340,
+    height: 380,
+    frame: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: false,
+    center: true,
+    show: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    title: TITLE,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  splash.loadFile(path.join(__dirname, 'renderer', 'splash.html'));
+  splash.once('ready-to-show', () => { splashShownAt = Date.now(); splash.show(); });
+  splash.on('closed', () => { splash = null; });
+  setTimeout(revealMain, SPLASH_MAX_MS);
+}
+// Affiche la fenêtre principale à la place de l'écran de démarrage.
+function revealMain() {
+  if (mainRevealed) return;
+  const elapsed = splashShownAt ? Date.now() - splashShownAt : SPLASH_MIN_MS;
+  if (elapsed < SPLASH_MIN_MS) { setTimeout(revealMain, SPLASH_MIN_MS - elapsed); return; }
+  mainRevealed = true;
+  if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+  if (splash && !splash.isDestroyed()) splash.close();
+}
+
 function createWindow() {
   win = new BrowserWindow({
+    show: false,
     width: 1120,
     height: 700,
     minWidth: 620,
@@ -369,10 +411,12 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    if (win && mainRevealed) { if (win.isMinimized()) win.restore(); win.focus(); }
   });
 
   ipcMain.handle('app-info', () => ({ version: app.getVersion(), title: TITLE }));
+  // La page signale qu'elle est prête (connexion au serveur terminée) : l'écran de démarrage peut partir.
+  ipcMain.handle('app-ready', () => revealMain());
   ipcMain.handle('auth-boot', () => { token = token || loadToken(); return loadAccount(); });
   ipcMain.handle('auth-login', (_e, form) => authenticate('/auth/login', {
     identifier: String((form && form.identifier) || ''),
@@ -445,6 +489,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     setupSiteSession();
+    createSplash();
     createWindow();
     win.webContents.once('did-finish-load', setupUpdates);
   });
