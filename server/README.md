@@ -1,0 +1,88 @@
+# API d'Iris Launcher
+
+Petit serveur Node.js placé entre l'application et la base MariaDB. Il gère les comptes (inscription, connexion, sessions) et envoie à chaque compte les menus et cartes que son rôle a le droit de voir.
+
+L'application ne parle jamais directement à MariaDB : le mot de passe de la base reste sur le serveur.
+
+## Installation
+
+Il faut Node.js 22.9 ou plus récent et une base MariaDB.
+
+1. Créez la base et son utilisateur (dans MariaDB, en remplaçant le mot de passe) :
+
+```sql
+CREATE DATABASE iris_launcher CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'iris'@'localhost' IDENTIFIED BY 'UN_MOT_DE_PASSE_LONG';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON iris_launcher.* TO 'iris'@'localhost';
+```
+
+2. Dans ce dossier `server/` :
+
+```
+cp .env.example .env      # puis remplissez DB_PASSWORD et le reste
+npm install
+npm start
+```
+
+Les tables sont créées au premier démarrage (voir `schema.sql`).
+
+3. Envoyez vos menus et cartes dans la base :
+
+```
+npm run import-links
+```
+
+Cette commande remplace tous les menus et cartes de la base par ceux du fichier `links.json` à la racine du dépôt. Relancez-la après chaque modification du fichier ; les applications voient le changement à leur prochain lancement, sans nouvelle version.
+
+## HTTPS
+
+L'application n'accepte qu'une adresse en `https://`. Placez l'API derrière votre Apache, sur un sous-domaine avec certificat, par exemple :
+
+```apache
+<VirtualHost *:443>
+    ServerName api.exemple.fr
+    # … directives SSL …
+    ProxyPreserveHost On
+    ProxyPass        / http://127.0.0.1:3000/
+    ProxyPassReverse / http://127.0.0.1:3000/
+    RequestHeader set X-Forwarded-Proto "https"
+</VirtualHost>
+```
+
+Modules nécessaires : `proxy`, `proxy_http`, `headers`. Gardez `TRUST_PROXY=1` dans `.env` et n'ouvrez pas le port 3000 vers l'extérieur.
+
+Indiquez ensuite l'adresse dans `app.config.json`, à la racine du dépôt (`"api": "https://api.exemple.fr"`), puis publiez une nouvelle version de l'application.
+
+## Rôles
+
+Chaque nouveau compte a le rôle `membre`. Pour le changer :
+
+```
+npm run set-role -- julien admin
+```
+
+Dans `links.json`, un menu ou une carte peut porter `"roles": ["staff", "modo"]` : seuls ces rôles (et `admin`, qui voit tout) le reçoivent. Sans `roles`, tous les comptes le voient. Le filtrage est fait par le serveur : une carte réservée n'est jamais envoyée aux autres comptes.
+
+## Adresses de l'API
+
+| Méthode | Adresse | Rôle |
+| --- | --- | --- |
+| POST | `/auth/register` | Crée un compte (`username`, `email`, `password`) et le connecte |
+| POST | `/auth/login` | Connecte (`identifier` = pseudo ou e-mail, `password`) |
+| POST | `/auth/logout` | Ferme la session courante |
+| GET | `/me` | Compte connecté |
+| GET | `/catalog` | Menus et cartes visibles par le compte connecté |
+| GET | `/health` | Vérifie que l'API répond |
+
+Les trois dernières demandes d'un compte passent par l'en-tête `Authorization: Bearer <jeton>`.
+
+## Sécurité
+
+- Mots de passe : seule une empreinte scrypt salée est stockée.
+- Sessions : la base ne garde que l'empreinte du jeton ; il expire après `SESSION_DAYS` jours.
+- Connexion et inscription sont limitées à 20 essais par quart d'heure et par adresse IP.
+- Pas encore de vérification d'e-mail ni de « mot de passe oublié » : pour dépanner un compte, il faut passer par la base.
+
+## Essayer sans base
+
+`DB_DRIVER=memory npm start` lance l'API avec des données en mémoire, perdues à l'arrêt, et les cartes du `links.json`. Côté application : `IRIS_API=http://127.0.0.1:3000 npm start` (uniquement en développement).

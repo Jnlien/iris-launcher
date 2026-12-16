@@ -7,13 +7,46 @@
 <title>Iris Launcher</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked">
+<section id="auth">
+  <div id="authDrag"></div>
+  <div id="authBox">
+    <div id="authBrand"><span class="mark" aria-hidden="true"></span><span id="authName">Iris Launcher</span></div>
+    <p id="authWait">Connexion au serveur…</p>
+    <form id="loginForm" hidden novalidate>
+      <h1>Connexion</h1>
+      <div class="field"><label for="loginId">Pseudo ou adresse e-mail</label><input id="loginId" type="text" autocomplete="username" spellcheck="false"></div>
+      <div class="field"><label for="loginPass">Mot de passe</label><input id="loginPass" type="password" autocomplete="current-password"></div>
+      <p class="formError" id="loginError" role="alert"></p>
+      <button class="primary" type="submit">Se connecter</button>
+      <p class="switch">Pas encore de compte ? <button class="linkBtn" id="toRegister" type="button">Créer un compte</button></p>
+    </form>
+    <form id="registerForm" hidden novalidate>
+      <h1>Créer un compte</h1>
+      <div class="field"><label for="regUser">Pseudo</label><input id="regUser" type="text" autocomplete="username" spellcheck="false" maxlength="24"></div>
+      <div class="field"><label for="regEmail">Adresse e-mail</label><input id="regEmail" type="email" autocomplete="email" spellcheck="false"></div>
+      <div class="field"><label for="regPass">Mot de passe</label><input id="regPass" type="password" autocomplete="new-password"><span class="hint">8 caractères au minimum.</span></div>
+      <p class="formError" id="registerError" role="alert"></p>
+      <button class="primary" type="submit">Créer mon compte</button>
+      <p class="switch">Déjà un compte ? <button class="linkBtn" id="toLogin" type="button">Se connecter</button></p>
+    </form>
+    <div id="offline" hidden>
+      <p class="formError" id="offlineMsg" role="alert"></p>
+      <button class="primary" id="retry" type="button">Réessayer</button>
+    </div>
+  </div>
+</section>
 <aside id="sidebar">
   <div id="brand">
     <span id="brandMark" aria-hidden="true"></span>
     <span id="brandName">Iris Launcher</span>
   </div>
   <nav id="menu" aria-label="Menus"></nav>
+  <div id="account">
+    <span id="accName"></span>
+    <span id="accRole"></span>
+    <button id="logout" type="button">Se déconnecter</button>
+  </div>
   <div id="status">
     <span id="version"></span>
     <span id="update"></span>

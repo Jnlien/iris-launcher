@@ -1,6 +1,7 @@
 (async function () {
   const $ = (id) => document.getElementById(id);
-  const info = await window.lanceur.info();
+  const appInfo = await window.lanceur.appInfo();
+  let info = { menus: [], cards: [] };
   const SVG = 'http://www.w3.org/2000/svg';
 
   // Icônes disponibles pour le champ "icon" d'un menu dans links.json.
@@ -41,12 +42,23 @@
   let active = 0;
   let query = '';
 
-  document.title = info.title;
-  $('brandName').textContent = info.title;
-  $('version').textContent = 'v' + info.version;
+  document.title = appInfo.title;
+  $('brandName').textContent = appInfo.title;
+  $('authName').textContent = appInfo.title;
+  $('version').textContent = 'v' + appInfo.version;
+
+  let items = [];
+  let cardEls = [];
+  // Reconstruit le menu et les cartes à partir de ce que le serveur a envoyé pour ce compte.
+  function buildCatalog() {
+  $('menu').replaceChildren();
+  $('grid').replaceChildren();
+  active = 0;
+  query = '';
+  $('search').value = '';
 
   // Menu latéral
-  const items = info.menus.map((m, i) => {
+  items = info.menus.map((m, i) => {
     const b = el('button', 'item');
     b.type = 'button';
     b.append(icon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
@@ -56,7 +68,7 @@
   });
 
   // Les cartes sont construites une seule fois, puis affichées ou non selon le menu et la recherche.
-  const cardEls = info.cards.map((c) => {
+  cardEls = info.cards.map((c) => {
     const card = el('article', 'card');
     const cover = el('div', 'cover');
     const letter = el('span', 'letter', (c.title.trim().charAt(0) || '?').toUpperCase());
@@ -117,6 +129,7 @@
     $('grid').append(card);
     return card;
   });
+  }
 
   // --- Site affiché dans l'application ---
   const host = $('viewHost');
@@ -186,11 +199,73 @@
     });
     $('empty').hidden = shown > 0;
     $('empty').textContent = !info.menus.length
-      ? 'Aucun menu défini. Ajoutez-en dans le fichier links.json, puis publiez une nouvelle version.'
+      ? 'Aucun menu disponible pour votre compte.'
       : q ? 'Aucune carte ne correspond à « ' + query.trim() + ' » dans ce menu.' : 'Ce menu ne contient encore aucune carte.';
   }
   $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
-  render();
+
+  // --- Compte ---
+  const ROLE_NAMES = { admin: 'Administrateur', membre: 'Membre' };
+  function showAuth(which, message) {
+    document.body.classList.add('locked');
+    $('authWait').hidden = which !== 'wait';
+    $('loginForm').hidden = which !== 'login';
+    $('registerForm').hidden = which !== 'register';
+    $('offline').hidden = which !== 'offline';
+    if (which === 'login') { $('loginError').textContent = message || ''; $('loginId').focus(); }
+    if (which === 'register') { $('registerError').textContent = message || ''; $('regUser').focus(); }
+    if (which === 'offline') $('offlineMsg').textContent = message || '';
+  }
+  // Applique la réponse du processus principal : connecté, déconnecté ou serveur injoignable.
+  function apply(result, from) {
+    if (result.state === 'in') {
+      info = { menus: result.menus, cards: result.cards };
+      $('accName').textContent = result.user.username;
+      $('accRole').textContent = ROLE_NAMES[result.user.role] || result.user.role;
+      $('loginPass').value = '';
+      $('regPass').value = '';
+      buildCatalog();
+      render();
+      document.body.classList.remove('locked');
+    } else if (result.state === 'offline') {
+      showAuth('offline', result.message);
+    } else {
+      showAuth(from === 'register' ? 'register' : 'login', result.message);
+    }
+  }
+  async function submit(form, from, call) {
+    const button = form.querySelector('.primary');
+    button.disabled = true;
+    $(from + 'Error').textContent = '';
+    try { apply(await call(), from); } finally { button.disabled = false; }
+  }
+  $('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const identifier = $('loginId').value.trim();
+    const password = $('loginPass').value;
+    if (!identifier || !password) { $('loginError').textContent = 'Saisissez votre pseudo ou e-mail et votre mot de passe.'; return; }
+    submit(e.target, 'login', () => window.lanceur.login({ identifier, password }));
+  });
+  $('registerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const username = $('regUser').value.trim();
+    const email = $('regEmail').value.trim();
+    const password = $('regPass').value;
+    if (!username || !email || !password) { $('registerError').textContent = 'Remplissez les trois champs.'; return; }
+    submit(e.target, 'register', () => window.lanceur.register({ username, email, password }));
+  });
+  $('toRegister').addEventListener('click', () => showAuth('register'));
+  $('toLogin').addEventListener('click', () => showAuth('login'));
+  $('logout').addEventListener('click', async () => {
+    closeSite();
+    apply(await window.lanceur.logout(), 'login');
+  });
+  async function boot() {
+    showAuth('wait');
+    apply(await window.lanceur.boot(), 'login');
+  }
+  $('retry').addEventListener('click', boot);
+  boot();
 
   const messages = {
     dev: 'Mode développement',

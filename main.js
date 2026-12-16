@@ -1,4 +1,5 @@
-const { app, BrowserWindow, WebContentsView, clipboard, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, WebContentsView, clipboard, ipcMain, net, safeStorage, session, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
 
 let win = null;
@@ -7,7 +8,8 @@ let view = null; // site affiché dans l'application
 const BG = '#0b0b0d';
 const TITLEBAR_HEIGHT = 40;
 
-// Menus et cartes sont fixés ici : seul links.json décide de ce que l'app affiche et peut ouvrir.
+// Menus et cartes viennent de l'API, selon le rôle du compte connecté : l'application
+// ne peut afficher et ouvrir que ce que le serveur lui a envoyé.
 function localOrHttps(value, folder, extensions) {
   if (typeof value !== 'string') return null;
   const local = new RegExp('^' + folder + '\\/[\\w.-]+\\.(' + extensions + ')$', 'i');
@@ -16,11 +18,9 @@ function localOrHttps(value, folder, extensions) {
   return null;
 }
 
-function loadConfig() {
-  let raw = {};
-  try { raw = require('./links.json'); } catch (e) { raw = {}; }
+function buildCatalog(rawMenus) {
   const cards = [];
-  const menus = (Array.isArray(raw.menus) ? raw.menus : [])
+  const menus = (Array.isArray(rawMenus) ? rawMenus : [])
     .filter((m) => m && m.name)
     .map((m) => {
       const ids = [];
@@ -53,9 +53,109 @@ function loadConfig() {
       return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, cardIds: ids };
     });
   menus.forEach((m) => { if (m.all) m.cardIds = cards.map((c) => c.id); });
-  return { title: String(raw.title || 'Iris Launcher'), menus, cards };
+  return { menus, cards };
 }
-const config = loadConfig();
+
+// --- Réglages de l'application et compte connecté -----------------------------------
+function readAppConfig() {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'app.config.json'), 'utf8')); } catch (e) { return {}; }
+}
+const appConfig = readAppConfig();
+const TITLE = String(appConfig.title || 'Iris Launcher');
+
+let catalog = { menus: [], cards: [] };
+let user = null;
+let token = null;
+
+// Adresse de l'API : toujours en HTTPS. En développement, IRIS_API peut pointer vers une API locale en http.
+function apiBase() {
+  const raw = String((!app.isPackaged && process.env.IRIS_API) || appConfig.api || '').trim().replace(/\/+$/, '');
+  try {
+    const u = new URL(raw);
+    const local = !app.isPackaged && u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+    return u.protocol === 'https:' || local ? raw : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function api(method, pathname, body) {
+  const base = apiBase();
+  if (!base) return { status: 0, data: { message: "L'adresse de l'API n'est pas configurée dans app.config.json." } };
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  try {
+    const res = await net.fetch(base + pathname, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(10000)
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) { data = {}; }
+    return { status: res.status, data };
+  } catch (e) {
+    return { status: 0, data: { message: 'Serveur injoignable. Vérifiez votre connexion, puis réessayez.' } };
+  }
+}
+
+// Le jeton de connexion est chiffré par Windows avant d'être écrit sur le disque.
+// Si le chiffrement n'est pas disponible, il n'est pas enregistré : il faudra se reconnecter au prochain lancement.
+const tokenFile = () => path.join(app.getPath('userData'), 'session.bin');
+function loadToken() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.decryptString(fs.readFileSync(tokenFile())) || null;
+  } catch (e) {
+    return null;
+  }
+}
+function saveToken(value) {
+  token = value;
+  try {
+    if (value && safeStorage.isEncryptionAvailable()) fs.writeFileSync(tokenFile(), safeStorage.encryptString(value), { mode: 0o600 });
+    else fs.rmSync(tokenFile(), { force: true });
+  } catch (e) { /* la session reste valable pour ce lancement */ }
+}
+
+function signedOut(message) {
+  user = null;
+  catalog = { menus: [], cards: [] };
+  closeView();
+  return { state: 'out', message: message || '' };
+}
+function publicState(state) {
+  return {
+    state,
+    user,
+    menus: catalog.menus,
+    cards: catalog.cards.map(({ url, ...rest }) => rest)
+  };
+}
+// Charge le compte et ses cartes avec le jeton courant.
+async function loadAccount() {
+  if (!token) return signedOut();
+  const r = await api('GET', '/catalog');
+  if (r.status === 200 && r.data && r.data.user) {
+    user = { username: String(r.data.user.username || ''), role: String(r.data.user.role || '') };
+    catalog = buildCatalog(r.data.menus);
+    return publicState('in');
+  }
+  if (r.status === 401) {
+    saveToken(null);
+    return signedOut('Votre session a expiré. Reconnectez-vous.');
+  }
+  return { state: 'offline', message: (r.data && r.data.message) || 'Serveur injoignable. Réessayez.' };
+}
+async function authenticate(pathname, body) {
+  const r = await api('POST', pathname, body);
+  if ((r.status === 200 || r.status === 201) && r.data && r.data.token) {
+    saveToken(String(r.data.token));
+    return loadAccount();
+  }
+  return { state: 'out', message: (r.data && r.data.message) || 'Connexion impossible. Réessayez.' };
+}
 
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -69,7 +169,7 @@ function createWindow() {
     minHeight: 400,
     autoHideMenuBar: true,
     backgroundColor: BG,
-    title: config.title,
+    title: TITLE,
     // Barre de titre intégrée : Windows ne dessine que les boutons réduire / agrandir / fermer.
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: BG, symbolColor: '#f2f2f4', height: TITLEBAR_HEIGHT },
@@ -171,21 +271,31 @@ if (!app.requestSingleInstanceLock()) {
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
   });
 
-  ipcMain.handle('get-info', () => ({
-    version: app.getVersion(),
-    title: config.title,
-    menus: config.menus,
-    cards: config.cards.map(({ url, ...rest }) => rest)
+  ipcMain.handle('app-info', () => ({ version: app.getVersion(), title: TITLE }));
+  ipcMain.handle('auth-boot', () => { token = token || loadToken(); return loadAccount(); });
+  ipcMain.handle('auth-login', (_e, form) => authenticate('/auth/login', {
+    identifier: String((form && form.identifier) || ''),
+    password: String((form && form.password) || '')
   }));
-  // Le rendu n'envoie qu'un numéro de carte : impossible d'ouvrir ou de copier une adresse hors de links.json.
+  ipcMain.handle('auth-register', (_e, form) => authenticate('/auth/register', {
+    username: String((form && form.username) || ''),
+    email: String((form && form.email) || ''),
+    password: String((form && form.password) || '')
+  }));
+  ipcMain.handle('auth-logout', async () => {
+    if (token) await api('POST', '/auth/logout');
+    saveToken(null);
+    return signedOut();
+  });
+  // Le rendu n'envoie qu'un numéro de carte : impossible d'ouvrir ou de copier une adresse que le serveur n'a pas envoyée.
   ipcMain.handle('open-link', (_e, id) => {
-    const card = config.cards[id];
+    const card = catalog.cards[id];
     if (!card) return false;
     shell.openExternal(card.url);
     return true;
   });
   ipcMain.handle('view-open', (_e, id, bounds) => {
-    const card = config.cards[id];
+    const card = catalog.cards[id];
     if (!card || !win) return false;
     openView(card.url, bounds);
     return true;
@@ -202,7 +312,7 @@ if (!app.requestSingleInstanceLock()) {
     else if (action === 'external' && isWeb(wc.getURL())) shell.openExternal(wc.getURL());
   });
   ipcMain.handle('copy-link', (_e, id) => {
-    const card = config.cards[id];
+    const card = catalog.cards[id];
     if (!card) return false;
     clipboard.writeText(card.url);
     return true;

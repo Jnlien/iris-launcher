@@ -6,6 +6,14 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Comptes : connexion obligatoire, inscription depuis l'application, déconnexion.
+- Menus et cartes selon le rôle du compte.
+- API Node.js et schéma MariaDB dans `server/`.
+
+### Modifié
+- Les menus et cartes ne sont plus embarqués dans l'application : ils viennent de la base, via l'API.
+
 ## [1.0.0-beta.5] - 2026-12-15
 
 ### Ajouté

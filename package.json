@@ -20,7 +20,7 @@
     "files": [
       "main.js",
       "preload.js",
-      "links.json",
+      "app.config.json",
       "renderer/**/*",
       "icons/**/*",
       "images/**/*"
