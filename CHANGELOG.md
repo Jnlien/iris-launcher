@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.1.0-beta.6] - 2026-12-16
+
 ### Modifié
 - Mises à jour : une version disponible s'annonce par un bouton dans la barre du haut ; la vérification manuelle est dans « Mon profil ». Le bas du panneau de gauche n'affiche plus que le numéro de version.
 
