@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Corrigé
+- Pastilles des cartes : une carte réservée par ses rôles (« Visible par » Premium ou Premium+) porte maintenant la bonne pastille, même dans un menu ouvert à tous ; les rôles cochés sur la carte priment sur le niveau de son menu. Demande l'API 1.1.1.
+
 ## [1.1.0-beta.8] - 2026-12-16
 
 ### Ajouté

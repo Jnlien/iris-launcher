@@ -25,7 +25,7 @@ function buildCatalog(rawMenus) {
     .filter((m) => m && m.name)
     .map((m) => {
       const ids = [];
-      // Niveau du menu (1 = Premium, 2 = Premium+), recopié sur chacune de ses cartes pour leur pastille.
+      // Niveau du menu (1 = Premium, 2 = Premium+) : pastille de ses cartes quand le serveur n'en précise pas.
       const tier = [1, 2].includes(Number(m.tier)) ? Number(m.tier) : 0;
       (Array.isArray(m.cards) ? m.cards : []).forEach((c) => {
         let url = null;
@@ -47,7 +47,11 @@ function buildCatalog(rawMenus) {
           title: String(c.title),
           description: c.description ? String(c.description) : '',
           tag: c.tag ? String(c.tag) : '',
-          tier,
+          // Pastilles : le serveur les calcule (rôles Premium cochés sur la carte ou sur son menu, sinon niveau du menu).
+          // Une API plus ancienne n'envoie rien : on retombe sur le niveau du menu.
+          tiers: Array.isArray(c.tiers)
+            ? [1, 2].filter((t) => c.tiers.map(Number).includes(t))
+            : (tier ? [tier] : []),
           url,
           host: hostname.replace(/^www\./, ''),
           image: localOrHttps(c.image, 'images', 'png|jpg|jpeg|webp|svg|gif'),
