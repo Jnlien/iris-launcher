@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.1.0-beta.4] - 2026-12-16
+
 ### Ajouté
 - Rôles Premium et Premium+ (Premium+ inclut Premium), valables 30 jours.
 - Menus réservés Premium ou Premium+ : affichés en violet translucide, visibles par tous mais verrouillés pour les comptes sans le rôle requis.
