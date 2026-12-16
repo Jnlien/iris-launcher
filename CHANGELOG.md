@@ -6,6 +6,10 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- Barre du haut repensée : recherche (raccourci Ctrl+K) et compte avec photo, pseudo et rôle sur une seule ligne.
+- Barres de défilement fines et arrondies.
+
 ## [1.0.0-beta.7] - 2026-12-16
 
 ### Ajouté

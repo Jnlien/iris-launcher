@@ -6,7 +6,7 @@ let win = null;
 let view = null; // site affiché dans l'application
 
 const BG = '#0b0b0d';
-const TITLEBAR_HEIGHT = 40;
+const TITLEBAR_HEIGHT = 60; // même hauteur que la barre du haut de la page
 
 // Menus et cartes viennent de l'API, selon le rôle du compte connecté : l'application
 // ne peut afficher et ouvrir que ce que le serveur lui a envoyé.

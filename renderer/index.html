@@ -50,9 +50,16 @@
 </aside>
 <section id="content">
   <div id="topbar">
+    <label class="search">
+      <span id="searchIcon" aria-hidden="true"></span>
+      <span class="sr">Rechercher une carte</span>
+      <input id="search" type="search" placeholder="Rechercher une carte" autocomplete="off" spellcheck="false">
+      <kbd>Ctrl K</kbd>
+    </label>
     <button id="accountBtn" type="button" title="Mon profil">
       <span class="avatar" id="accAvatar" aria-hidden="true"></span>
-      <span id="accName"></span>
+      <span class="accText"><span id="accName"></span><span id="accRole"></span></span>
+      <span id="accChevron" aria-hidden="true"></span>
     </button>
   </div>
   <div id="profile" hidden>
@@ -97,12 +104,6 @@
       <button class="btn icon" id="vExternal" type="button" title="Ouvrir dans le navigateur" aria-label="Ouvrir dans le navigateur"></button>
     </div>
     <div id="viewHost"></div>
-  </div>
-  <div id="toolbar">
-    <label class="search">
-      <span class="sr">Rechercher une carte</span>
-      <input id="search" type="search" placeholder="Rechercher" autocomplete="off" spellcheck="false">
-    </label>
   </div>
   <div id="scroll">
     <h1 id="menuTitle"></h1>

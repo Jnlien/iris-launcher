@@ -20,6 +20,8 @@
     forward: 'M9 5l7 7-7 7',
     reload: 'M20 12a8 8 0 11-2.3-5.7M20 4v5h-5',
     external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+    search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16.5 16.5L21 21',
+    chevron: 'M6 9l6 6 6-6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     check: 'M5 12l5 5 9-10'
   };
@@ -141,7 +143,6 @@
   function openSite(c) {
     closeProfile();
     siteOpen = true;
-    $('toolbar').hidden = true;
     $('scroll').hidden = true;
     $('viewer').hidden = false;
     $('vTitle').textContent = c.title;
@@ -154,7 +155,6 @@
     siteOpen = false;
     window.lanceur.viewClose();
     $('viewer').hidden = true;
-    $('toolbar').hidden = false;
     $('scroll').hidden = false;
   }
   new ResizeObserver(() => { if (siteOpen) window.lanceur.viewBounds(hostBounds()); }).observe(host);
@@ -203,7 +203,22 @@
       ? 'Aucun menu disponible pour votre compte.'
       : q ? 'Aucune carte ne correspond à « ' + query.trim() + ' » dans ce menu.' : 'Ce menu ne contient encore aucune carte.';
   }
-  $('search').addEventListener('input', (e) => { query = e.target.value; render(); });
+  // La recherche est toujours disponible dans la barre du haut : elle ramène aux cartes.
+  $('searchIcon').append(icon('search'));
+  $('accChevron').append(icon('chevron'));
+  $('search').addEventListener('input', (e) => { query = e.target.value; closeSite(); closeProfile(); render(); });
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.body.classList.contains('locked')) {
+      e.preventDefault();
+      $('search').focus();
+      $('search').select();
+    } else if (e.key === 'Escape' && document.activeElement === $('search')) {
+      $('search').value = '';
+      query = '';
+      render();
+      $('search').blur();
+    }
+  });
 
   // --- Compte ---
   const ROLE_NAMES = { admin: 'Administrateur', membre: 'Membre' };
@@ -224,6 +239,7 @@
   }
   function paintAccount() {
     $('accName').textContent = me.username;
+    $('accRole').textContent = ROLE_NAMES[me.role] || me.role;
     paintAvatar($('accAvatar'), me.username, me.avatar);
   }
   function say(id, text, bad) {
@@ -235,7 +251,6 @@
     closeSite();
     profileOpen = true;
     pendingAvatar = undefined;
-    $('toolbar').hidden = true;
     $('scroll').hidden = true;
     $('profile').hidden = false;
     $('accountBtn').setAttribute('aria-current', 'page');
@@ -254,7 +269,6 @@
     profileOpen = false;
     $('profile').hidden = true;
     $('accountBtn').removeAttribute('aria-current');
-    $('toolbar').hidden = false;
     $('scroll').hidden = false;
   }
   $('accountBtn').addEventListener('click', () => (profileOpen ? closeProfile() : openProfile()));
