@@ -6,6 +6,11 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.1.0-beta.5] - 2026-12-16
+
+### Corrigé
+- Administration → Menus : la liste ne s'affichait plus depuis la 1.1.0-beta.4.
+
 ## [1.1.0-beta.4] - 2026-12-16
 
 ### Ajouté
