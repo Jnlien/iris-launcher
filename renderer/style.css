@@ -210,3 +210,14 @@ body.adminMode .search{visibility:hidden}
 #update.new{color:var(--ink);font-weight:600}
 #updateBar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 #updateFill{display:block;height:100%;width:0;border-radius:2px;background:var(--accent);transition:width .3s}
+
+/* Photos de profil dans l'administration, et comptes protégés */
+.avatar.mid{width:38px;height:38px;font-size:1rem}
+.avatar.tiny{width:22px;height:22px;font-size:.7rem}
+.dashRow{align-items:center}
+.dashRow .who{display:flex;align-items:center;gap:10px}
+.dashRow .who span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{padding:3px 9px;border:1px solid var(--line);border-radius:12px;font-size:.72rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.arow.protected{border-style:dashed}
+.asel:disabled{opacity:.5;cursor:not-allowed}
+.disabledCheck{opacity:.5;cursor:not-allowed}

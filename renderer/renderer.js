@@ -348,6 +348,16 @@
     return ids;
   }
 
+  // Une photo reçue du serveur n'est affichée que si c'est bien une image encodée.
+  function safeAvatar(value) {
+    return typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value) ? value : null;
+  }
+  function userAvatar(u, cls) {
+    const node = el('span', 'avatar' + (cls ? ' ' + cls : ''));
+    node.setAttribute('aria-hidden', 'true');
+    paintAvatar(node, u.username, safeAvatar(u.avatar));
+    return node;
+  }
   function renderUsers(body) {
     body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou verrouillez-le. Un compte verrouillé est bloqué immédiatement, même si l\'application est ouverte, et ne peut plus se connecter.'));
     const roleOptions = adm.roles.map((r) => [r.slug, r.name]);
@@ -360,11 +370,23 @@
       const role = select(roleOptions, u.role);
       role.setAttribute('aria-label', 'Rôle de ' + u.username);
       const off = check('Verrouillé', u.disabled);
-      const send = () => mutate('PATCH', '/admin/users/' + u.id, { role: role.value, disabled: off.input.checked }, 'Compte ' + u.username + ' mis à jour.')
-        .then((ok) => { if (!ok) { role.value = u.role; off.input.checked = u.disabled; } });
-      role.addEventListener('change', send);
-      off.input.addEventListener('change', send);
-      row.append(who, role, off.node);
+      row.append(userAvatar(u, 'mid'), who);
+      if (u.protected) {
+        // Compte défini dans le .env du serveur : affiché, mais non modifiable.
+        role.disabled = true;
+        off.input.disabled = true;
+        off.node.classList.add('disabledCheck');
+        const badge = el('span', 'badge', 'Protégé (.env)');
+        badge.title = 'Ce compte est défini dans le fichier .env du serveur et ne peut pas être modifié ici.';
+        row.classList.add('protected');
+        row.append(badge);
+      } else {
+        const send = () => mutate('PATCH', '/admin/users/' + u.id, { role: role.value, disabled: off.input.checked }, 'Compte ' + u.username + ' mis à jour.')
+          .then((ok) => { if (!ok) { role.value = u.role; off.input.checked = u.disabled; } });
+        role.addEventListener('change', send);
+        off.input.addEventListener('change', send);
+      }
+      row.append(role, off.node);
       body.append(row);
     });
   }
@@ -501,9 +523,11 @@
     panel.append(el('h2', null, title));
     if (!rows.length) { panel.append(el('p', 'anote', emptyText)); return panel; }
     const list = el('div', 'dashList');
-    rows.forEach(([who, when]) => {
+    rows.forEach(([u, when]) => {
       const row = el('div', 'dashRow');
-      row.append(el('span', 'who', who), el('span', 'when', when));
+      const who = el('span', 'who');
+      who.append(userAvatar(u, 'tiny'), el('span', null, u.username));
+      row.append(who, el('span', 'when', when));
       list.append(row);
     });
     panel.append(list);
@@ -533,8 +557,8 @@
     const byDate = (key) => users.filter((u) => u[key]).sort((a, b) => new Date(b[key]) - new Date(a[key])).slice(0, 6);
     const cols = el('div', 'dashCols');
     cols.append(
-      dashPanel('Derniers inscrits', byDate('createdAt').map((u) => [u.username, ago(u.createdAt)]), 'Aucun compte pour l\'instant.'),
-      dashPanel('Dernières connexions', byDate('lastLoginAt').map((u) => [u.username, ago(u.lastLoginAt)]), 'Aucune connexion enregistrée.')
+      dashPanel('Derniers inscrits', byDate('createdAt').map((u) => [u, ago(u.createdAt)]), 'Aucun compte pour l\'instant.'),
+      dashPanel('Dernières connexions', byDate('lastLoginAt').map((u) => [u, ago(u.lastLoginAt)]), 'Aucune connexion enregistrée.')
     );
     body.append(cols);
 

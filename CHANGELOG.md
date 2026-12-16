@@ -7,6 +7,10 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 ## [Non publié]
 
 ### Ajouté
+- Photos de profil dans l'administration : liste des comptes et tableau de bord.
+- Les comptes développeurs définis dans le `.env` du serveur sont affichés comme protégés et ne peuvent pas être modifiés.
+
+### Ajouté
 - Icône Iris pour l'application, l'installateur et la fenêtre.
 - Bouton « Vérifier les mises à jour ».
 
