@@ -9,9 +9,13 @@ L'application demande de se connecter avant d'afficher quoi que ce soit. Les com
 
 L'adresse de l'API se règle dans `app.config.json` (`"api": "https://…"`). Tant qu'elle est vide, l'application reste sur l'écran de connexion avec un message d'erreur.
 
+## Administration
+
+Un compte au rôle Développeur voit une entrée « Administration » en bas du panneau de gauche. Il y gère les comptes (rôle, désactivation), les rôles, les menus et les cartes. Les changements s'appliquent tout de suite, sans nouvelle version.
+
 ## Modifier les menus et les cartes
 
-Tout est défini dans `links.json` : une liste de menus (panneau de gauche), chacun avec ses cartes. Ce fichier n'est plus embarqué dans l'application : il sert à remplir la base, avec `npm run import-links` dans `server/`.
+Tout est défini dans `links.json` : une liste de menus (panneau de gauche), chacun avec ses cartes. Ce fichier n'est plus embarqué dans l'application : il ne sert qu'au premier remplissage de la base. Ensuite, menus et cartes se gèrent depuis l'administration.
 
 ```json
 {
@@ -37,7 +41,7 @@ Un clic sur une carte affiche le site dans l'application, dans une vue isolée q
 
 Un menu ou une carte peut aussi porter `"roles": ["staff"]` pour n'être visible que par certains rôles (voir `server/README.md`).
 
-Un changement de menus ou de cartes se diffuse en relançant l'import : pas besoin de nouvelle version. Seules les images locales (`images/`, `icons/`) restent embarquées dans l'application ; préférez une adresse `https://` pour une image ajoutée entre deux versions.
+Un changement de menus ou de cartes fait dans l'administration est visible au prochain lancement des applications : pas besoin de nouvelle version. Seules les images locales (`images/`, `icons/`) restent embarquées dans l'application ; préférez une adresse `https://` pour une image ajoutée entre deux versions.
 
 ## Lancer en développement
 

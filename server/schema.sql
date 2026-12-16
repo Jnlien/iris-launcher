@@ -65,3 +65,12 @@ CREATE TABLE IF NOT EXISTS avatars (
   PRIMARY KEY (user_id),
   CONSTRAINT fk_avatars_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rôles : « developpeur » voit tout et accède à l'administration ; « membre » est le rôle des nouveaux comptes.
+-- Ces deux rôles sont créés par l'API au démarrage et ne peuvent pas être supprimés.
+CREATE TABLE IF NOT EXISTS roles (
+  slug       VARCHAR(32) NOT NULL,
+  name       VARCHAR(48) NOT NULL,
+  created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

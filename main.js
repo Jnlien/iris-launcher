@@ -137,7 +137,15 @@ const AVATAR = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 // Ne garde du compte reçu que ce que la page affiche ; la photo doit être une image encodée, rien d'autre.
 function cleanUser(u) {
   const avatar = typeof u.avatar === 'string' && u.avatar.length < 400000 && AVATAR.test(u.avatar) ? u.avatar : null;
-  return { username: String(u.username || ''), email: String(u.email || ''), role: String(u.role || ''), avatar };
+  const role = String(u.role || '');
+  return {
+    username: String(u.username || ''),
+    email: String(u.email || ''),
+    role,
+    roleName: String(u.roleName || role),
+    developer: role === 'developpeur',
+    avatar
+  };
 }
 // Modification du profil : renvoie le compte à jour, ou le message d'erreur du serveur.
 async function updateAccount(method, pathname, body) {
@@ -315,6 +323,18 @@ if (!app.requestSingleInstanceLock()) {
     const body = { currentPassword: String((form && form.currentPassword) || ''), email: String((form && form.email) || '') };
     if (form && form.newPassword) body.newPassword = String(form.newPassword);
     return updateAccount('POST', '/me/security', body);
+  });
+  // Administration : la page ne peut appeler que les adresses /admin/… ; c'est le serveur qui vérifie le rôle.
+  ipcMain.handle('admin', async (_e, method, pathname, body) => {
+    const okMethod = ['GET', 'POST', 'PATCH', 'DELETE'].includes(method);
+    if (!okMethod || !/^\/admin\/[a-z0-9/-]{1,80}$/i.test(String(pathname))) return { ok: false, message: 'Demande refusée.' };
+    const r = await api(method, pathname, method === 'GET' || method === 'DELETE' ? null : (body || {}));
+    if (r.status === 200 || r.status === 201) return { ok: true, data: r.data };
+    if (r.status === 401) {
+      saveToken(null);
+      return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') };
+    }
+    return { ok: false, message: (r.data && r.data.message) || 'Action impossible. Réessayez.' };
   });
   ipcMain.handle('auth-logout', async () => {
     if (token) await api('POST', '/auth/logout');

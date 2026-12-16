@@ -6,6 +6,13 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Administration dans l'application, réservée au rôle Développeur : comptes (rôle, désactivation), rôles (création, renommage, suppression), menus du panneau de gauche et cartes.
+
+### Modifié
+- Le rôle « admin » devient « Développeur ».
+- `links.json` ne sert plus qu'au premier remplissage de la base : menus et cartes se gèrent ensuite depuis l'administration.
+
 ### Modifié
 - Barre du haut repensée : recherche (raccourci Ctrl+K) et compte avec photo, pseudo et rôle sur une seule ligne.
 - Barres de défilement fines et arrondies.

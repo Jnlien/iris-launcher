@@ -32,7 +32,7 @@ Les tables sont créées au premier démarrage (voir `schema.sql`).
 npm run import-links
 ```
 
-Cette commande remplace tous les menus et cartes de la base par ceux du fichier `links.json`. L'API fait la même chose toute seule à chaque démarrage (`IMPORT_LINKS=0` dans `.env` pour l'en empêcher) : `links.json` reste la source, et une modification faite directement dans les tables `menus` et `cards` serait écrasée au redémarrage suivant. Les applications voient le changement à leur prochain lancement, sans nouvelle version.
+Cette commande remplace tous les menus et cartes de la base par ceux du fichier `links.json`. Au démarrage, l'API ne fait cet import que si la base ne contient aucun menu ; ensuite, menus et cartes se gèrent depuis l'administration de l'application.
 
 ## Installation sur un serveur Node.js Pterodactyl
 
@@ -41,7 +41,7 @@ Cette commande remplace tous les menus et cartes de la base par ceux du fichier 
 3. Copiez `.env.example` en `.env` et renseignez `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` et `DB_NAME` avec les valeurs affichées par le panel. Laissez `PORT` commenté : l'API écoute sur le port attribué au serveur.
 4. Réglez le fichier de démarrage sur `src/index.js`, puis démarrez.
 
-Sans terminal, tout passe par les fichiers et un redémarrage : modifiez `links.json` pour changer les cartes, et `ADMIN_USERS` dans `.env` pour nommer un administrateur.
+Sans terminal, le premier développeur se nomme avec `DEV_USERS` dans `.env` et un redémarrage ; tout le reste se gère depuis l'administration de l'application.
 
 ## HTTPS
 
@@ -64,15 +64,16 @@ Modules nécessaires : `proxy`, `proxy_http`, `headers`. Gardez `TRUST_PROXY=1` 
 
 Indiquez ensuite l'adresse dans `app.config.json`, à la racine du dépôt (`"api": "https://api.exemple.fr"`), puis publiez une nouvelle version de l'application.
 
-## Rôles
+## Rôles et administration
 
-Chaque nouveau compte a le rôle `membre`. Pour nommer un administrateur sans terminal, ajoutez son pseudo à `ADMIN_USERS` dans `.env` une fois le compte créé, puis redémarrez l'API. Avec un terminal :
+Chaque nouveau compte a le rôle `membre`. Le rôle `developpeur` voit tous les menus et cartes et accède à l'administration de l'application : comptes, rôles, menus et cartes s'y gèrent sans toucher au serveur.
 
-```
-npm run set-role -- julien admin
-```
+Pour nommer le premier développeur, créez le compte depuis l'application, ajoutez son pseudo à `DEV_USERS` dans `.env`, puis redémarrez l'API (l'ancien nom `ADMIN_USERS` est encore accepté). Avec un terminal : `npm run set-role -- pseudo developpeur`. Les suivants se nomment depuis l'administration.
 
-Dans `links.json`, un menu ou une carte peut porter `"roles": ["staff", "modo"]` : seuls ces rôles (et `admin`, qui voit tout) le reçoivent. Sans `roles`, tous les comptes le voient. Le filtrage est fait par le serveur : une carte réservée n'est jamais envoyée aux autres comptes.
+- Un menu ou une carte sans rôle coché est visible par tous les comptes.
+- Supprimer un rôle remet ses comptes en `membre`. Un menu ou une carte qui n'était visible que par ce rôle devient réservé aux développeurs.
+- On ne peut pas retirer son propre accès développeur, ni désactiver le dernier développeur.
+- `links.json` n'est importé qu'au démarrage d'une base sans aucun menu. Ensuite, la base fait foi.
 
 ## Adresses de l'API
 
@@ -85,6 +86,7 @@ Dans `links.json`, un menu ou une carte peut porter `"roles": ["staff", "modo"]`
 | PATCH | `/me` | Modifie le pseudo et la photo de profil (`username`, `avatar`) |
 | POST | `/me/security` | Modifie l'e-mail et le mot de passe (`currentPassword` obligatoire) |
 | GET | `/catalog` | Menus et cartes visibles par le compte connecté |
+| … | `/admin/…` | Administration (rôle `developpeur` uniquement) : `roles`, `users`, `menus`, `cards` |
 | GET | `/health` | Vérifie que l'API répond |
 
 `/auth/logout`, `/me`, `/me/security` et `/catalog` demandent l'en-tête `Authorization: Bearer <jeton>`, avec le jeton reçu à la connexion.

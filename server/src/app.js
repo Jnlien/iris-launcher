@@ -2,6 +2,7 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { hashPassword, verifyPassword, newToken, tokenHash } = require('./passwords');
 const { catalogFor } = require('./catalog');
+const { createAdminRouter } = require('./admin');
 
 // Pseudo : 3 à 24 caractères, lettres de toutes langues, chiffres et caractères spéciaux.
 // Refusés : espaces, caractères invisibles, « @ » (réservé aux e-mails) et « , » (séparateur de ADMIN_USERS).
@@ -47,10 +48,12 @@ function createApp(store, env) {
   // Ce que l'application reçoit d'un compte, photo comprise.
   async function publicUser(u) {
     const avatar = await store.getAvatar(u.id);
+    const role = (await store.listRoles()).find((r) => r.slug === u.role);
     return {
       username: u.username,
       email: u.email,
       role: u.role,
+      roleName: role ? role.name : u.role,
       avatar: avatar ? 'data:' + avatar.mime + ';base64,' + Buffer.from(avatar.data).toString('base64') : null
     };
   }
@@ -187,6 +190,8 @@ function createApp(store, env) {
     const menus = await store.getCatalog();
     return res.json({ user: await publicUser(req.user), menus: catalogFor(menus, req.user.role) });
   });
+
+  app.use('/admin', requireUser, createAdminRouter(store));
 
   app.use((_req, res) => fail(res, 404, 'introuvable', 'Adresse inconnue.'));
   // eslint-disable-next-line no-unused-vars

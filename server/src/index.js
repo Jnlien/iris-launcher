@@ -19,20 +19,19 @@ async function main() {
     console.warn('DB_DRIVER=memory : données en mémoire, perdues à l\'arrêt. Ne pas utiliser en production.');
   }
 
-  // links.json est la source des menus et cartes : à chaque démarrage, la base est alignée dessus.
-  const links = env.IMPORT_LINKS === '0' ? null : findLinksFile(env);
-  if (links) {
+  // links.json ne sert plus qu'au premier remplissage : dès que la base contient des menus,
+  // ils se gèrent depuis l'administration de l'application et ne sont plus écrasés.
+  const links = findLinksFile(env);
+  if (links && env.IMPORT_LINKS !== '0' && (await store.countMenus()) === 0) {
     const menus = menusFromLinks(JSON.parse(fs.readFileSync(links, 'utf8')));
     await store.replaceCatalog(menus);
-    console.log(menus.length + ' menus importés depuis ' + links);
-  } else {
-    console.log('Aucun links.json importé : les menus et cartes de la base sont conservés.');
+    console.log(menus.length + ' menus importés depuis ' + links + ' (base vide)');
   }
 
-  // ADMIN_USERS=pseudo1,pseudo2 : ces comptes, s'ils existent déjà, reçoivent le rôle admin au démarrage.
-  for (const name of String(env.ADMIN_USERS || '').split(',').map((v) => v.trim()).filter(Boolean)) {
-    const ok = await store.setRole(name, 'admin');
-    console.log(ok ? 'Rôle admin appliqué à ' + name : 'ADMIN_USERS : aucun compte « ' + name + ' » pour l\'instant');
+  // DEV_USERS=pseudo1,pseudo2 (ou l'ancien ADMIN_USERS) : ces comptes, s'ils existent, deviennent développeurs au démarrage.
+  for (const name of String(env.DEV_USERS || env.ADMIN_USERS || '').split(',').map((v) => v.trim()).filter(Boolean)) {
+    const ok = await store.setRole(name, 'developpeur');
+    console.log(ok ? 'Rôle développeur appliqué à ' + name : 'DEV_USERS : aucun compte « ' + name + ' » pour l\'instant');
   }
 
   await store.purgeSessions();

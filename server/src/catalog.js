@@ -38,9 +38,9 @@ function menusFromLinks(raw) {
     }));
 }
 
-// Un menu ou une carte sans rôle est visible par tous les comptes ; "admin" voit tout.
+// Un menu ou une carte sans rôle est visible par tous les comptes ; « developpeur » voit tout.
 function allowed(roles, userRole) {
-  if (userRole === 'admin') return true;
+  if (userRole === 'developpeur') return true;
   const list = String(roles || '').split(',').map((r) => r.trim()).filter(Boolean);
   return !list.length || list.includes(userRole);
 }

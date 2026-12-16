@@ -8,7 +8,7 @@ const { createStore } = require('../src/store');
 (async () => {
   const [username, role] = process.argv.slice(2);
   if (!username || !/^[a-z0-9_-]{1,32}$/.test(role || '')) {
-    console.error('Usage : npm run set-role -- <pseudo> <rôle>   (rôle en minuscules, ex. admin, staff, membre)');
+    console.error('Usage : npm run set-role -- <pseudo> <rôle>   (rôle en minuscules, ex. developpeur, staff, membre)');
     process.exit(1);
   }
   const store = createStore(process.env);

@@ -42,6 +42,9 @@
     <span id="brandName">Iris Launcher</span>
   </div>
   <nav id="menu" aria-label="Menus"></nav>
+  <div id="adminEntry" hidden>
+    <button class="item" id="adminBtn" type="button"><span id="adminIcon" aria-hidden="true"></span><span>Administration</span></button>
+  </div>
   <div id="status">
     <span id="version"></span>
     <span id="update"></span>
@@ -61,6 +64,15 @@
       <span class="accText"><span id="accName"></span><span id="accRole"></span></span>
       <span id="accChevron" aria-hidden="true"></span>
     </button>
+  </div>
+  <div id="admin" hidden>
+    <div class="profHead">
+      <button class="btn" id="aClose" type="button">← Cartes</button>
+      <h1>Administration</h1>
+    </div>
+    <div id="adminTabs" role="tablist" aria-label="Sections de l'administration"></div>
+    <p class="formMsg" id="adminMsg" role="status"></p>
+    <div id="adminBody"></div>
   </div>
   <div id="profile" hidden>
     <div class="profHead">

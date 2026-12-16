@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('lanceur', {
   login: (form) => ipcRenderer.invoke('auth-login', form),
   register: (form) => ipcRenderer.invoke('auth-register', form),
   logout: () => ipcRenderer.invoke('auth-logout'),
+  admin: (method, pathname, body) => ipcRenderer.invoke('admin', method, pathname, body),
   saveProfile: (form) => ipcRenderer.invoke('profile-save', form),
   saveSecurity: (form) => ipcRenderer.invoke('security-save', form),
   open: (id) => ipcRenderer.invoke('open-link', id),

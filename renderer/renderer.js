@@ -64,7 +64,7 @@
     const b = el('button', 'item');
     b.type = 'button';
     b.append(icon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
-    b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); render(); });
+    b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); closeAdmin(); render(); });
     $('menu').append(b);
     return b;
   });
@@ -142,6 +142,7 @@
   }
   function openSite(c) {
     closeProfile();
+    closeAdmin();
     siteOpen = true;
     $('scroll').hidden = true;
     $('viewer').hidden = false;
@@ -206,7 +207,7 @@
   // La recherche est toujours disponible dans la barre du haut : elle ramène aux cartes.
   $('searchIcon').append(icon('search'));
   $('accChevron').append(icon('chevron'));
-  $('search').addEventListener('input', (e) => { query = e.target.value; closeSite(); closeProfile(); render(); });
+  $('search').addEventListener('input', (e) => { query = e.target.value; closeSite(); closeProfile(); closeAdmin(); render(); });
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.body.classList.contains('locked')) {
       e.preventDefault();
@@ -220,8 +221,289 @@
     }
   });
 
+  // --- Administration (réservée au rôle développeur) ---
+  const adm = { tab: 'users', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null };
+  const TABS = [['users', 'Comptes'], ['roles', 'Rôles'], ['menus', 'Menus'], ['cards', 'Cartes']];
+  const ICON_NAMES = { home: 'Maison', grid: 'Grille', code: 'Code', book: 'Livre', users: 'Personnes', settings: 'Réglages', play: 'Lecture', server: 'Serveur', star: 'Étoile', link: 'Lien' };
+
+  async function adminCall(method, pathname, body, okText) {
+    const r = await window.lanceur.admin(method, pathname, body);
+    if (r.ok) { if (okText) say('adminMsg', okText); return r.data; }
+    if (r.expired) { closeAdmin(true); apply(r, 'login'); return null; }
+    say('adminMsg', r.message, true);
+    return null;
+  }
+  // Une modification réussie : on relit tout depuis le serveur, puis on redessine l'onglet.
+  async function mutate(method, pathname, body, okText) {
+    const data = await adminCall(method, pathname, body, okText);
+    if (!data) return false;
+    adm.dirty = true;
+    await loadAdmin();
+    return true;
+  }
+  async function loadAdmin() {
+    const [r, u, m] = await Promise.all([
+      window.lanceur.admin('GET', '/admin/roles'),
+      window.lanceur.admin('GET', '/admin/users'),
+      window.lanceur.admin('GET', '/admin/menus')
+    ]);
+    const bad = [r, u, m].find((x) => !x.ok);
+    if (bad) {
+      if (bad.expired) { closeAdmin(true); apply(bad, 'login'); return; }
+      say('adminMsg', bad.message, true);
+      return;
+    }
+    adm.roles = r.data.roles;
+    adm.users = u.data.users;
+    adm.menus = m.data.menus;
+    adm.icons = m.data.icons;
+    if (!adm.menus.some((x) => x.id === adm.menuId)) adm.menuId = adm.menus.length ? adm.menus[0].id : null;
+    renderAdmin();
+  }
+
+  function abtn(label, cls, onClick) {
+    const b = el('button', 'btn small' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  // Suppression en deux clics : le premier arme le bouton, le second confirme.
+  function deleteBtn(onConfirm) {
+    const b = abtn('Supprimer', 'danger', () => {
+      if (b.dataset.armed) { onConfirm(); return; }
+      b.dataset.armed = '1';
+      b.textContent = 'Confirmer la suppression';
+      setTimeout(() => { delete b.dataset.armed; b.textContent = 'Supprimer'; }, 4000);
+    });
+    return b;
+  }
+  function input(value, placeholder, max) {
+    const i = el('input', 'ain');
+    i.type = 'text';
+    i.value = value || '';
+    i.spellcheck = false;
+    if (placeholder) i.placeholder = placeholder;
+    if (max) i.maxLength = max;
+    return i;
+  }
+  function select(options, value) {
+    const s = el('select', 'asel');
+    options.forEach(([v, label]) => {
+      const o = el('option', null, label);
+      o.value = v;
+      s.append(o);
+    });
+    s.value = String(value);
+    return s;
+  }
+  function field(label, control) {
+    const f = el('label', 'afield');
+    f.append(el('span', null, label), control);
+    return f;
+  }
+  function check(label, checked) {
+    const l = el('label', 'check');
+    const c = el('input');
+    c.type = 'checkbox';
+    c.checked = !!checked;
+    l.append(c, el('span', null, label));
+    return { node: l, input: c };
+  }
+  // Choix des rôles autorisés : aucun coché = visible par tous les comptes.
+  function rolePicker(selected) {
+    const box = el('div', 'afield');
+    box.append(el('span', null, 'Visible par (rien de coché = tous les comptes)'));
+    const chips = el('div', 'chips');
+    const inputs = adm.roles.map((r) => {
+      const l = el('label', 'chip');
+      const c = el('input');
+      c.type = 'checkbox';
+      c.value = r.slug;
+      c.checked = selected.includes(r.slug);
+      l.append(c, el('span', null, r.name));
+      chips.append(l);
+      return c;
+    });
+    box.append(chips);
+    return { node: box, get: () => inputs.filter((c) => c.checked).map((c) => c.value) };
+  }
+  function moveBtns(list, index, save) {
+    const up = abtn('↑', null, () => save(index, -1));
+    up.setAttribute('aria-label', 'Monter');
+    up.disabled = index === 0;
+    const down = abtn('↓', null, () => save(index, 1));
+    down.setAttribute('aria-label', 'Descendre');
+    down.disabled = index === list.length - 1;
+    return [up, down];
+  }
+  function swapped(list, index, delta) {
+    const ids = list.map((x) => x.id);
+    const j = index + delta;
+    [ids[index], ids[j]] = [ids[j], ids[index]];
+    return ids;
+  }
+
+  function renderUsers(body) {
+    body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou désactivez-le. Un compte désactivé est déconnecté et ne peut plus se connecter.'));
+    const roleOptions = adm.roles.map((r) => [r.slug, r.name]);
+    adm.users.forEach((u) => {
+      const row = el('div', 'arow');
+      const who = el('div', 'grow');
+      who.append(el('strong', null, u.username), document.createElement('br'), el('span', 'meta', u.email));
+      const role = select(roleOptions, u.role);
+      role.setAttribute('aria-label', 'Rôle de ' + u.username);
+      const off = check('Désactivé', u.disabled);
+      const send = () => mutate('PATCH', '/admin/users/' + u.id, { role: role.value, disabled: off.input.checked }, 'Compte ' + u.username + ' mis à jour.')
+        .then((ok) => { if (!ok) { role.value = u.role; off.input.checked = u.disabled; } });
+      role.addEventListener('change', send);
+      off.input.addEventListener('change', send);
+      row.append(who, role, off.node);
+      body.append(row);
+    });
+  }
+
+  function renderRoles(body) {
+    body.append(el('p', 'anote', 'Le rôle Développeur voit tout et accède à cette administration. Membre est le rôle des nouveaux comptes. Supprimer un rôle remet ses comptes en Membre.'));
+    adm.roles.forEach((r) => {
+      const row = el('div', 'arow');
+      const name = input(r.name, 'Nom du rôle', 48);
+      name.classList.add('grow');
+      name.setAttribute('aria-label', 'Nom du rôle ' + r.name);
+      const btns = el('div', 'abtns');
+      btns.append(abtn('Renommer', null, () => mutate('PATCH', '/admin/roles/' + r.slug, { name: name.value }, 'Rôle renommé.')));
+      if (!r.locked) btns.append(deleteBtn(() => mutate('DELETE', '/admin/roles/' + r.slug, null, 'Rôle supprimé.')));
+      row.append(name, el('span', 'mono', r.slug), el('span', 'meta', r.users + (r.users > 1 ? ' comptes' : ' compte')), btns);
+      body.append(row);
+    });
+    const add = el('div', 'arow');
+    const fresh = input('', 'Nom du nouveau rôle', 48);
+    fresh.classList.add('grow');
+    fresh.setAttribute('aria-label', 'Nom du nouveau rôle');
+    add.append(fresh, abtn('Créer le rôle', 'accent', () => mutate('POST', '/admin/roles', { name: fresh.value }, 'Rôle créé.')));
+    body.append(el('h2', 'asub', 'Nouveau rôle'), add);
+  }
+
+  function menuForm(m, onSave, saveLabel, extra) {
+    const row = el('div', 'arow col');
+    const grid = el('div', 'agrid');
+    const name = input(m.name, 'Nom du menu', 64);
+    const icon = select(adm.icons.map((i) => [i, ICON_NAMES[i] || i]), m.icon || 'link');
+    grid.append(field('Nom', name), field('Icône', icon));
+    const all = check('Affiche aussi les cartes de tous les autres menus', m.all);
+    const roles = rolePicker(m.roles || []);
+    const btns = el('div', 'abtns');
+    (extra || []).forEach((b) => btns.append(b));
+    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: icon.value, all: all.input.checked, roles: roles.get() })));
+    row.append(grid, all.node, roles.node, btns);
+    return row;
+  }
+  function renderMenus(body) {
+    body.append(el('p', 'anote', 'Ce sont les boutons du panneau de gauche, dans cet ordre.'));
+    adm.menus.forEach((m, i) => {
+      const order = (index, delta) => mutate('POST', '/admin/menus/order', { ids: swapped(adm.menus, index, delta) }, 'Ordre des menus enregistré.');
+      const extra = [...moveBtns(adm.menus, i, order), deleteBtn(() => mutate('DELETE', '/admin/menus/' + m.id, null, 'Menu supprimé, avec ses ' + m.cards.length + ' cartes.'))];
+      body.append(menuForm(m, (data) => mutate('PATCH', '/admin/menus/' + m.id, data, 'Menu enregistré.'), 'Enregistrer', extra));
+    });
+    body.append(el('h2', 'asub', 'Nouveau menu'),
+      menuForm({ name: '', icon: 'link', all: false, roles: [] }, (data) => mutate('POST', '/admin/menus', data, 'Menu ajouté.'), 'Ajouter le menu'));
+  }
+
+  function cardForm(c, onSave, saveLabel, onCancel) {
+    const row = el('div', 'arow col');
+    const grid = el('div', 'agrid');
+    const title = input(c.title, 'Titre', 120);
+    const url = input(c.url, 'https://exemple.fr', 2048);
+    const description = input(c.description, 'Une phrase de description', 255);
+    const tag = input(c.tag, 'Étiquette', 48);
+    const image = input(c.image, 'https://… ou images/nom.png', 512);
+    const logo = input(c.icon, 'https://… ou icons/nom.png', 512);
+    const menu = select(adm.menus.map((m) => [m.id, m.name]), c.menuId);
+    grid.append(field('Titre', title), field('Adresse du lien', url), field('Description', description), field('Étiquette', tag),
+      field('Image (facultative)', image), field('Logo (facultatif)', logo), field('Menu', menu));
+    const roles = rolePicker(c.roles || []);
+    const btns = el('div', 'abtns');
+    if (onCancel) btns.append(abtn('Annuler', null, onCancel));
+    btns.append(abtn(saveLabel, 'accent', () => onSave({
+      menuId: Number(menu.value), title: title.value, url: url.value, description: description.value,
+      tag: tag.value, image: image.value, icon: logo.value, roles: roles.get()
+    })));
+    row.append(grid, roles.node, btns);
+    return row;
+  }
+  function renderCards(body) {
+    if (!adm.menus.length) { body.append(el('p', 'anote', 'Créez d\'abord un menu dans l\'onglet Menus.')); return; }
+    const pick = select(adm.menus.map((m) => [m.id, m.name + ' (' + m.cards.length + ')']), adm.menuId);
+    pick.addEventListener('change', () => { adm.menuId = Number(pick.value); adm.editing = null; renderAdmin(); });
+    body.append(field('Menu affiché', pick));
+    const menu = adm.menus.find((m) => m.id === adm.menuId);
+    if (!menu.cards.length) body.append(el('p', 'anote', 'Ce menu ne contient encore aucune carte.'));
+    menu.cards.forEach((c, i) => {
+      if (adm.editing === c.id) {
+        body.append(cardForm(c, (data) => { adm.editing = null; return mutate('PATCH', '/admin/cards/' + c.id, data, 'Carte enregistrée.'); },
+          'Enregistrer', () => { adm.editing = null; renderAdmin(); }));
+        return;
+      }
+      const row = el('div', 'arow');
+      const who = el('div', 'grow');
+      who.append(el('strong', null, c.title), document.createElement('br'), el('span', 'mono', c.url));
+      const rolesText = c.roles.length ? c.roles.map((s) => (adm.roles.find((r) => r.slug === s) || { name: s }).name).join(', ') : 'Tous les comptes';
+      const order = (index, delta) => mutate('POST', '/admin/menus/' + menu.id + '/order', { ids: swapped(menu.cards, index, delta) }, 'Ordre des cartes enregistré.');
+      const btns = el('div', 'abtns');
+      btns.append(...moveBtns(menu.cards, i, order), abtn('Modifier', null, () => { adm.editing = c.id; renderAdmin(); }),
+        deleteBtn(() => mutate('DELETE', '/admin/cards/' + c.id, null, 'Carte supprimée.')));
+      row.append(who, el('span', 'meta', rolesText), btns);
+      body.append(row);
+    });
+    body.append(el('h2', 'asub', 'Nouvelle carte'),
+      cardForm({ menuId: menu.id, title: '', url: '', description: '', tag: '', image: '', icon: '', roles: [] },
+        (data) => mutate('POST', '/admin/cards', data, 'Carte ajoutée.'), 'Ajouter la carte'));
+  }
+
+  function renderAdmin() {
+    const tabs = $('adminTabs');
+    tabs.replaceChildren();
+    TABS.forEach(([key, label]) => {
+      const t = el('button', 'tab', label);
+      t.type = 'button';
+      t.setAttribute('role', 'tab');
+      t.setAttribute('aria-selected', String(adm.tab === key));
+      t.addEventListener('click', () => { adm.tab = key; adm.editing = null; say('adminMsg', ''); renderAdmin(); });
+      tabs.append(t);
+    });
+    const body = $('adminBody');
+    const top = $('admin').scrollTop;
+    body.replaceChildren();
+    ({ users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards })[adm.tab](body);
+    $('admin').scrollTop = top;
+  }
+  function openAdmin() {
+    closeSite();
+    closeProfile();
+    adm.open = true;
+    adm.editing = null;
+    $('scroll').hidden = true;
+    $('admin').hidden = false;
+    $('adminBtn').setAttribute('aria-current', 'page');
+    items.forEach((b) => b.removeAttribute('aria-current'));
+    say('adminMsg', '');
+    $('adminBody').replaceChildren(el('p', 'anote', 'Chargement…'));
+    loadAdmin();
+  }
+  // En quittant l'administration après une modification, les menus et cartes sont rechargés.
+  function closeAdmin(skipReload) {
+    if (!adm.open) return;
+    adm.open = false;
+    $('admin').hidden = true;
+    $('adminBtn').removeAttribute('aria-current');
+    $('scroll').hidden = false;
+    if (adm.dirty && !skipReload) { adm.dirty = false; window.lanceur.boot().then((r) => apply(r, 'login')); }
+    else render();
+  }
+  $('adminIcon').append(icon('settings'));
+  $('adminBtn').addEventListener('click', () => (adm.open ? closeAdmin() : openAdmin()));
+  $('aClose').addEventListener('click', () => closeAdmin());
+
   // --- Compte ---
-  const ROLE_NAMES = { admin: 'Administrateur', membre: 'Membre' };
   let me = null;          // compte connecté
   let pendingAvatar;      // undefined = photo inchangée, null = retirée, texte = nouvelle image
   let profileOpen = false;
@@ -239,7 +521,8 @@
   }
   function paintAccount() {
     $('accName').textContent = me.username;
-    $('accRole').textContent = ROLE_NAMES[me.role] || me.role;
+    $('accRole').textContent = me.roleName;
+    $('adminEntry').hidden = !me.developer;
     paintAvatar($('accAvatar'), me.username, me.avatar);
   }
   function say(id, text, bad) {
@@ -249,13 +532,14 @@
 
   function openProfile() {
     closeSite();
+    closeAdmin();
     profileOpen = true;
     pendingAvatar = undefined;
     $('scroll').hidden = true;
     $('profile').hidden = false;
     $('accountBtn').setAttribute('aria-current', 'page');
     $('pUser').value = me.username;
-    $('pRole').textContent = ROLE_NAMES[me.role] || me.role;
+    $('pRole').textContent = me.roleName;
     $('sEmail').value = me.email;
     $('sNew').value = '';
     $('sCurrent').value = '';
@@ -405,6 +689,7 @@
   $('logout').addEventListener('click', async () => {
     closeSite();
     closeProfile();
+    closeAdmin(true);
     apply(await window.lanceur.logout(), 'login');
   });
   async function boot() {
