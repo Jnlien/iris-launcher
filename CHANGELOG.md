@@ -6,6 +6,12 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.1.0-beta.1] - 2026-12-16
+
+Même contenu que la 1.0.0-beta.10, republié sous un numéro que GitHub classe correctement : sa liste de
+releases trie les versions d'un même jour par ordre alphabétique, ce qui plaçait « beta.10 » derrière « beta.9 »
+et empêchait la mise à jour automatique de la proposer.
+
 ## [1.0.0-beta.10] - 2026-12-16
 
 ### Retiré

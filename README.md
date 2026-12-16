@@ -78,6 +78,8 @@ La commande met à jour `package.json`, crée le commit et le tag `vX.Y.Z`, puis
 
 Une version avec suffixe (`1.0.0-beta.1`) est publiée en **pre-release** ; une version sans suffixe (`1.0.0`) en release normale. Les apps installées en bêta reçoivent les bêtas suivantes et les versions stables ; les apps en version stable ne reçoivent que les versions stables.
 
+**Ne dépassez pas `beta.9`.** GitHub classe les releases d'un même jour par ordre alphabétique : `beta.10` passerait derrière `beta.9` et la mise à jour automatique ne la proposerait pas. Après `beta.9`, passez à la version mineure suivante (`1.1.0-beta.9` → `1.2.0-beta.1`).
+
 Autre possibilité, sans tag : changez la version dans `package.json`, poussez sur `main`, puis lancez le workflow « Release Windows » à la main depuis l'onglet Actions (bouton « Run workflow », branche `main`). La release et son tag sont créés automatiquement.
 
 4. Ramenez `main` dans `dev` : `git checkout dev && git merge main && git push`.
