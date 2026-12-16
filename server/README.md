@@ -74,7 +74,7 @@ Dans `links.json`, un menu ou une carte peut porter `"roles": ["staff", "modo"]`
 | GET | `/catalog` | Menus et cartes visibles par le compte connecté |
 | GET | `/health` | Vérifie que l'API répond |
 
-Les trois dernières demandes d'un compte passent par l'en-tête `Authorization: Bearer <jeton>`.
+`/auth/logout`, `/me` et `/catalog` demandent l'en-tête `Authorization: Bearer <jeton>`, avec le jeton reçu à la connexion.
 
 ## Sécurité
 
