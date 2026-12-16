@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.0.0-beta.6] - 2026-12-16
+
 ### Ajouté
 - Comptes : connexion obligatoire, inscription depuis l'application, déconnexion.
 - Menus et cartes selon le rôle du compte.
