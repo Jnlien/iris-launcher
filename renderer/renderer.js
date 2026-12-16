@@ -72,6 +72,7 @@
   $('brandName').textContent = appInfo.title;
   $('authName').textContent = appInfo.title;
   $('version').textContent = 'v' + appInfo.version;
+  $('versionFull').textContent = appInfo.version;
 
   let items = [];
   let cardEls = [];
@@ -1158,22 +1159,30 @@
 
   // --- Mises à jour de l'application ---
   // L'état vient du processus principal : il vérifie au lancement, toutes les 5 minutes et sur demande.
+  // Une mise à jour disponible s'annonce par un bouton dans la barre du haut ;
+  // la vérification manuelle et l'état détaillé sont dans la page « Mon profil ».
   function paintUpdate(u) {
     const text = $('update');
     const install = $('install');
     const check = $('checkUpdate');
-    install.hidden = u.state !== 'available';
-    check.hidden = ['available', 'downloading', 'installing'].includes(u.state);
-    check.disabled = u.state === 'checking' || u.state === 'dev';
+    const busy = u.state === 'downloading' || u.state === 'installing';
+    install.hidden = !(u.state === 'available' || busy);
+    install.disabled = busy;
+    install.classList.toggle('busy', busy);
     $('updateBar').hidden = u.state !== 'downloading';
-    text.classList.toggle('new', u.state === 'available');
+    check.disabled = ['checking', 'dev', 'available', 'downloading', 'installing'].includes(u.state);
+    text.classList.remove('bad');
+    $('version').classList.toggle('hasUpdate', u.state === 'available');
     if (u.state === 'available') {
-      text.textContent = 'Version ' + u.version + ' disponible.';
-      install.textContent = 'Mettre à jour';
+      $('installLabel').textContent = 'Mettre à jour vers ' + u.version;
+      install.title = 'Télécharger et installer la version ' + u.version;
+      text.textContent = 'La version ' + u.version + ' est disponible : utilisez le bouton « Mettre à jour » en haut de la fenêtre.';
     } else if (u.state === 'downloading') {
-      text.textContent = 'Téléchargement de la ' + u.version + ' : ' + (u.percent || 0) + ' %';
+      $('installLabel').textContent = 'Téléchargement ' + (u.percent || 0) + ' %';
       $('updateFill').style.width = (u.percent || 0) + '%';
+      text.textContent = 'Téléchargement de la version ' + u.version + ' : ' + (u.percent || 0) + ' %';
     } else if (u.state === 'installing') {
+      $('installLabel').textContent = 'Installation…';
       text.textContent = 'Installation… l\'application va redémarrer.';
     } else if (u.state === 'checking') {
       text.textContent = 'Recherche de mises à jour…';
@@ -1182,12 +1191,14 @@
       text.textContent = 'Vous avez la dernière version.' + (at ? ' Vérifié à ' + at + '.' : '');
     } else if (u.state === 'error') {
       text.textContent = 'Vérification impossible pour le moment.';
+      text.classList.add('bad');
     } else if (u.state === 'dev') {
-      text.textContent = 'Mode développement';
+      text.textContent = 'Mode développement : les mises à jour sont désactivées.';
     } else {
       text.textContent = '';
     }
   }
+  $('installIcon').append(menuIcon('download'));
   window.lanceur.onUpdate(paintUpdate);
   window.lanceur.updateState().then(paintUpdate);
   $('checkUpdate').addEventListener('click', () => window.lanceur.checkUpdate());

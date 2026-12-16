@@ -50,10 +50,6 @@
   </div>
   <div id="status">
     <span id="version"></span>
-    <span id="update" role="status"></span>
-    <div id="updateBar" hidden><span id="updateFill"></span></div>
-    <button id="install" type="button" hidden>Mettre à jour</button>
-    <button id="checkUpdate" type="button">Vérifier les mises à jour</button>
   </div>
 </aside>
 <section id="content">
@@ -64,6 +60,11 @@
       <input id="search" type="search" placeholder="Rechercher une carte" autocomplete="off" spellcheck="false">
       <kbd>Ctrl K</kbd>
     </label>
+    <button id="install" type="button" hidden>
+      <span id="installIcon" aria-hidden="true"></span>
+      <span id="installLabel">Mettre à jour</span>
+      <span id="updateBar" hidden><span id="updateFill"></span></span>
+    </button>
     <button id="accountBtn" type="button" title="Mon profil">
       <span class="avatar" id="accAvatar" aria-hidden="true"></span>
       <span class="accText"><span id="accName"></span><span id="accRole"></span></span>
@@ -116,6 +117,12 @@
         <p class="formMsg" id="securityMsg" role="status"></p>
         <button class="primary" type="submit">Mettre à jour</button>
       </form>
+    </div>
+    <div class="panel" id="appPanel">
+      <h2>Application</h2>
+      <p class="hint">Version installée : <span id="versionFull"></span></p>
+      <p class="formMsg" id="update" role="status"></p>
+      <button class="btn" id="checkUpdate" type="button">Vérifier les mises à jour</button>
     </div>
     <button class="btn" id="logout" type="button">Se déconnecter</button>
   </div>

@@ -19,7 +19,7 @@ button,input{font:inherit;color:inherit}
 .item:hover{color:var(--ink);background:var(--card)}
 .item[aria-current="page"]{color:var(--ink);background:var(--raise);box-shadow:inset 2px 0 0 var(--accent)}
 .item .count{margin-left:auto;font:400 .75rem var(--mono);color:var(--muted)}
-#status{display:flex;flex-direction:column;gap:6px;padding:14px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem}
+#status{display:flex;flex-direction:column;gap:6px;padding:10px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem}
 #version{font-family:var(--mono)}
 #install{border:0;border-radius:7px;padding:7px 10px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 
@@ -202,14 +202,24 @@ body.adminMode .search{visibility:hidden}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3a3a45;margin-right:8px}
 .dot.on{background:#5fd08a}
 
-/* Mises à jour, en bas du panneau de gauche */
-#checkUpdate{align-self:flex-start;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:none;color:var(--ink);font-size:.78rem;font-weight:600;cursor:pointer}
-#checkUpdate:hover{border-color:var(--ink)}
-#checkUpdate:disabled{opacity:.5;cursor:default;border-color:var(--line)}
-#install{background:var(--accent);color:#0b0b0d}
-#update.new{color:var(--ink);font-weight:600}
-#updateBar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
-#updateFill{display:block;height:100%;width:0;border-radius:2px;background:var(--accent);transition:width .3s}
+/* Mise à jour disponible : un bouton dans la barre du haut, à gauche du compte. */
+#install{position:relative;flex:none;display:flex;align-items:center;gap:8px;height:36px;margin-left:auto;padding:0 14px;border:0;border-radius:18px;background:var(--accent);color:#0b0b0d;font-weight:700;font-size:.85rem;cursor:pointer;overflow:hidden;-webkit-app-region:no-drag;animation:pop .35s ease-out}
+#install:hover{filter:brightness(1.08)}
+#install.busy{cursor:default;background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+#installIcon{display:flex}
+#installIcon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#install+#accountBtn{margin-left:0}
+#updateBar{position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}
+#updateFill{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#install{animation:none}}
+/* Bas du panneau de gauche : seulement le numéro de version, avec une pastille s'il y a une mise à jour. */
+#version.hasUpdate::after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;background:var(--accent);vertical-align:middle}
+#appPanel{width:100%;max-width:421px}
+#appPanel .btn{align-self:flex-start}
+#appPanel .formMsg{color:var(--ink)}
+#appPanel .formMsg.bad{color:#ff9c94}
+
 
 /* Photos de profil dans l'administration, et comptes protégés */
 .avatar.mid{width:38px;height:38px;font-size:1rem}
