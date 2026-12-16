@@ -6,8 +6,8 @@ let win = null;
 let splash = null; // petite fenêtre de démarrage avec le logo
 let view = null; // site affiché dans l'application
 
-const BG = '#0b0b0d';
-const TITLEBAR_HEIGHT = 60; // même hauteur que la barre du haut de la page
+const BG = '#0d0b1a'; // encre : la même couleur que le fond de la page
+const TITLEBAR_HEIGHT = 64; // même hauteur que la barre du haut de la page
 
 // Menus et cartes viennent de l'API, selon le rôle du compte connecté : l'application
 // ne peut afficher et ouvrir que ce que le serveur lui a envoyé.
@@ -323,7 +323,7 @@ function createWindow() {
     icon: path.join(__dirname, 'build', 'icon.png'),
     // Barre de titre intégrée : Windows ne dessine que les boutons réduire / agrandir / fermer.
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: BG, symbolColor: '#f2f2f4', height: TITLEBAR_HEIGHT },
+    titleBarOverlay: { color: BG, symbolColor: '#f3f0ff', height: TITLEBAR_HEIGHT },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

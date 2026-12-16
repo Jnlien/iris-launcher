@@ -6,6 +6,11 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- Nouveau design de toute l'application : fond encre violette avec une lueur d'iris, panneau de gauche flottant, cartes teintées selon le site, boutons et champs arrondis, boutique et administration réhabillées.
+- Polices Sora (titres) et Figtree (texte), embarquées dans l'application (licence OFL, voir `LICENSE-polices.txt`).
+- Le titre d'un menu affiche son nombre de liens.
+
 ## [1.1.0-beta.6] - 2026-12-16
 
 ### Modifié

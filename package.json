@@ -25,7 +25,8 @@
       "icons/**/*",
       "images/**/*",
       "build/icon.png",
-      "LICENSE-lucide.txt"
+      "LICENSE-lucide.txt",
+      "LICENSE-polices.txt"
     ],
     "win": {
       "target": "nsis",

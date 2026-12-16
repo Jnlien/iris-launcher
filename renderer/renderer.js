@@ -97,7 +97,7 @@
     else tail.textContent = String(m.cardIds.length);
     const label = el('span', 'itemLabel', m.name);
     b.append(menuIcon(m.icon), label);
-    if (m.tier) b.append(el('span', 'vipTag', m.tier === 2 ? 'PREMIUM+' : 'PREMIUM'));
+    if (m.tier) b.append(el('span', 'vipTag', m.tier === 2 ? 'Premium+' : 'Premium'));
     b.append(tail);
     b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); closeAdmin(); closeShop(); render(); });
     $('menu').append(b);
@@ -107,6 +107,10 @@
   // Les cartes sont construites une seule fois, puis affichées ou non selon le menu et la recherche.
   cardEls = info.cards.map((c) => {
     const card = el('article', 'card');
+    // Teinte propre à chaque site, tirée de son nom : elle colore l'image et la lueur de la carte.
+    let hue = 0;
+    for (const ch of c.host || c.title) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+    card.style.setProperty('--hue', String(hue));
     const cover = el('div', 'cover');
     const letter = el('span', 'letter', (c.title.trim().charAt(0) || '?').toUpperCase());
     cover.append(letter);
@@ -235,6 +239,7 @@
       card.hidden = !ok;
       if (ok) shown += 1;
     });
+    $('menuCount').textContent = !menu || menu.locked ? '' : shown + (shown > 1 ? ' liens' : ' lien');
     const locked = !!(menu && menu.locked);
     $('vipLock').hidden = !locked;
     if (locked) {
@@ -284,7 +289,7 @@
     box.replaceChildren();
     d.offers.forEach((o) => {
       const card = el('div', 'offer' + (o.tier === 2 ? ' plus' : ''));
-      card.append(el('span', 'vipTag', o.tier === 2 ? 'PREMIUM+' : 'PREMIUM'), el('h2', null, o.name));
+      card.append(el('span', 'vipTag', o.tier === 2 ? 'Premium+' : 'Premium'), el('h2', null, o.name));
       const priceLine = el('div', 'offerPrice');
       priceLine.append(el('span', 'num', money(o.price, d.currency)), el('span', 'per', 'pour ' + d.days + ' jours'));
       card.append(priceLine);
@@ -675,7 +680,7 @@
   // Le panneau de gauche en mode administration.
   function buildAdminNav() {
     const nav = $('menu');
-    nav.replaceChildren(el('div', 'navLabel', 'ADMINISTRATION'));
+    nav.replaceChildren(el('div', 'navLabel', 'Administration'));
     SECTIONS.forEach(([key, label, ic]) => {
       const b = el('button', 'item');
       b.type = 'button';
