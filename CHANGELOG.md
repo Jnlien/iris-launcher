@@ -7,6 +7,12 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 ## [Non publié]
 
 ### Ajouté
+- Monitoring dans l'administration : état de la liaison application → API, API → base de données et du flux en direct, temps de réponse, version et durée de fonctionnement du serveur.
+
+### Modifié
+- Liste des comptes : l'état de connexion est une barre au bord gauche de la ligne, à la place du point.
+
+### Ajouté
 - Photos de profil dans l'administration : liste des comptes et tableau de bord.
 - Les comptes développeurs définis dans le `.env` du serveur sont affichés comme protégés et ne peuvent pas être modifiés.
 

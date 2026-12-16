@@ -25,6 +25,7 @@
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
     shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+    pulse: 'M3 12h4l3-8 4 16 3-8h4',
     layout: 'M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z',
     cards: 'M4 5h16v11H4zM8 20h8',
     check: 'M5 12l5 5 9-10'
@@ -226,9 +227,9 @@
   });
 
   // --- Administration (réservée au rôle développeur) ---
-  const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null };
+  const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null, mon: null, monApi: [], monDb: [], monTimer: null };
   // Sections de l'administration : ce sont elles qui remplacent le menu de gauche.
-  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards']];
+  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards'], ['monitor', 'Monitoring', 'pulse']];
   const ICON_NAMES = { home: 'Maison', grid: 'Grille', code: 'Code', book: 'Livre', users: 'Personnes', settings: 'Réglages', play: 'Lecture', server: 'Serveur', star: 'Étoile', link: 'Lien' };
 
   async function adminCall(method, pathname, body, okText) {
@@ -364,9 +365,11 @@
     adm.users.forEach((u) => {
       const row = el('div', 'arow');
       const who = el('div', 'grow');
-      const dot = el('span', 'dot' + (u.online ? ' on' : ''));
-      dot.title = u.online ? 'En ligne' : 'Hors ligne';
-      who.append(dot, el('strong', null, u.username), document.createElement('br'), el('span', 'meta', u.email + ' · dernière connexion ' + ago(u.lastLoginAt)));
+      // L'état de connexion est une barre au bord gauche de la ligne, devant la photo.
+      row.classList.add(u.online ? 'online' : 'offline');
+      row.title = u.online ? u.username + ' est en ligne' : u.username + ' est hors ligne';
+      who.append(el('strong', null, u.username), document.createElement('br'),
+        el('span', 'meta', (u.online ? 'En ligne' : 'Hors ligne') + ' · ' + u.email + ' · dernière connexion ' + ago(u.lastLoginAt)));
       const role = select(roleOptions, u.role);
       role.setAttribute('aria-label', 'Rôle de ' + u.username);
       const off = check('Verrouillé', u.disabled);
@@ -579,6 +582,87 @@
     body.append(roles);
   }
 
+  // --- Monitoring ---
+  function upFor(seconds) {
+    if (seconds < 60) return seconds + ' s';
+    if (seconds < 3600) return Math.round(seconds / 60) + ' min';
+    if (seconds < 86400) return Math.floor(seconds / 3600) + ' h ' + Math.round((seconds % 3600) / 60) + ' min';
+    return Math.floor(seconds / 86400) + ' j ' + Math.round((seconds % 86400) / 3600) + ' h';
+  }
+  function statusCard(title, state, headline, lines) {
+    const card = el('div', 'mon ' + state);
+    const head = el('div', 'monHead');
+    head.append(el('span', 'monDot'), el('span', 'monTitle', title));
+    card.append(head, el('div', 'monValue', headline));
+    lines.forEach((line) => card.append(el('div', 'meta', line)));
+    return card;
+  }
+  // Historique des temps de réponse : une barre par mesure, la plus récente à droite.
+  function latencyChart(title, values) {
+    const panel = el('div', 'panel');
+    const last = values.length ? values[values.length - 1] : null;
+    panel.append(el('h2', null, title + (last != null ? ' : ' + last + ' ms' : '')));
+    const chart = el('div', 'spark');
+    const max = Math.max(50, ...values.filter((v) => v != null));
+    values.forEach((v) => {
+      const bar = el('span', v == null ? 'bad' : '');
+      bar.style.height = (v == null ? 100 : Math.max(6, Math.round((v / max) * 100))) + '%';
+      bar.title = v == null ? 'Pas de réponse' : v + ' ms';
+      chart.append(bar);
+    });
+    panel.append(chart, el('p', 'anote', 'Les ' + values.length + ' dernières mesures, une toutes les 5 secondes. Échelle : ' + max + ' ms.'));
+    return panel;
+  }
+  async function pollMonitor() {
+    const r = await window.lanceur.monitor();
+    if (r.expired) { closeAdmin(true); apply(r, 'login'); return; }
+    adm.mon = r;
+    const d = r.details && !r.details.failed ? r.details : null;
+    adm.monApi.push(r.api.ok ? r.api.ms : null);
+    adm.monDb.push(d && d.db.ok ? d.db.ms : null);
+    if (adm.monApi.length > 40) { adm.monApi.shift(); adm.monDb.shift(); }
+    if (adm.open && adm.tab === 'monitor') renderAdmin();
+  }
+  function renderMonitor(body) {
+    const r = adm.mon;
+    if (!r) { body.append(el('p', 'anote', 'Première mesure en cours…')); return; }
+    const d = r.details && !r.details.failed ? r.details : null;
+    const cards = el('div', 'monGrid');
+    cards.append(
+      r.api.ok
+        ? statusCard('Application → API', 'ok', 'Connectée', ['Réponse en ' + r.api.ms + ' ms', 'Version ' + (r.api.version || 'inconnue')])
+        : statusCard('Application → API', 'bad', 'Injoignable', ['Le serveur ne répond pas.', 'Vérifiez qu\'il est démarré.']),
+      d && d.db.ok
+        ? statusCard('API → Base de données', 'ok', 'Connectée', ['Réponse en ' + d.db.ms + ' ms', (d.db.engine + ' ' + d.db.version).trim()])
+        : statusCard('API → Base de données', r.api.ok ? 'bad' : 'unknown', r.api.ok ? 'En erreur' : 'Inconnue',
+          [r.api.ok ? 'L\'API répond, mais pas la base.' : 'L\'API ne répond pas : état de la base inconnu.']),
+      r.live
+        ? statusCard('Flux en direct', 'ok', 'Connecté', d ? [d.live.connections + (d.live.connections > 1 ? ' applications ouvertes' : ' application ouverte'), d.live.users + (d.live.users > 1 ? ' comptes en ligne' : ' compte en ligne')] : ['Mises à jour en temps réel actives.'])
+        : statusCard('Flux en direct', 'warn', 'Reconnexion…', ['Les changements arriveront avec un léger retard.'])
+    );
+    body.append(cards);
+    if (d) {
+      const sys = el('div', 'panel');
+      sys.append(el('h2', null, 'Serveur de l\'API'));
+      const list = el('div', 'dashList');
+      [['Version de l\'API', d.api.version], ['En route depuis', upFor(d.api.uptime)], ['Node.js', d.api.node], ['Mémoire utilisée', d.api.memoryMb + ' Mo']]
+        .forEach(([k, v]) => { const row = el('div', 'dashRow'); row.append(el('span', 'who', k), el('span', 'when', String(v))); list.append(row); });
+      sys.append(list);
+      body.append(sys);
+    }
+    const charts = el('div', 'dashCols');
+    charts.append(latencyChart('Temps de réponse de l\'API', adm.monApi), latencyChart('Temps de réponse de la base', adm.monDb));
+    body.append(charts);
+    const at = new Date(r.at).toLocaleTimeString('fr-FR');
+    body.append(el('p', 'anote', 'Dernière mesure à ' + at + '. Actualisation automatique toutes les 5 secondes.'));
+  }
+  // Les mesures ne tournent que pendant que la page Monitoring est affichée.
+  function syncMonitorTimer() {
+    const wanted = adm.open && adm.tab === 'monitor';
+    if (wanted && !adm.monTimer) { pollMonitor(); adm.monTimer = setInterval(pollMonitor, 5000); }
+    if (!wanted && adm.monTimer) { clearInterval(adm.monTimer); adm.monTimer = null; }
+  }
+
   function renderAdmin() {
     const section = SECTIONS.find((x) => x[0] === adm.tab) || SECTIONS[0];
     $('adminTitle').textContent = section[1];
@@ -586,7 +670,8 @@
     const body = $('adminBody');
     const top = $('admin').scrollTop;
     body.replaceChildren();
-    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards })[adm.tab](body);
+    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards, monitor: renderMonitor })[adm.tab](body);
+    syncMonitorTimer();
     $('admin').scrollTop = top;
   }
   // Remet le menu de gauche de l'application, en gardant le menu qui était ouvert et la recherche.
@@ -622,6 +707,7 @@
     if (!adm.open) return;
     adm.open = false;
     adm.dirty = false;
+    syncMonitorTimer();
     document.body.classList.remove('adminMode');
     $('admin').hidden = true;
     $('adminLabel').textContent = 'Administration';

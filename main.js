@@ -170,8 +170,10 @@ async function updateAccount(method, pathname, body) {
 // L'application garde une connexion ouverte sur /events. Le serveur y signale tout changement
 // de menus, de cartes ou de rôle, et le verrouillage du compte.
 let eventsAbort = null;
+let eventsConnected = false; // le flux en direct est-il ouvert en ce moment ?
 function stopEvents() {
   if (eventsAbort) { eventsAbort.abort(); eventsAbort = null; }
+  eventsConnected = false;
 }
 function lockedOut() {
   saveToken(null);
@@ -206,6 +208,7 @@ function startEvents() {
           return;
         }
         if (!res.ok || !res.body) throw new Error('flux indisponible');
+        eventsConnected = true;
         // Après une reconnexion, un changement a pu être manqué : on resynchronise.
         if (!first) await onLiveEvent('catalog');
         first = false;
@@ -226,6 +229,7 @@ function startEvents() {
           }
         }
       } catch (e) { /* coupure réseau : nouvelle tentative ci-dessous */ }
+      eventsConnected = false;
       if (ctrl.signal.aborted) return;
       first = false;
       await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -478,6 +482,20 @@ if (!app.requestSingleInstanceLock()) {
       return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') };
     }
     return { ok: false, message: (r.data && r.data.message) || 'Action impossible. Réessayez.' };
+  });
+  // Monitoring : l'application mesure elle-même son accès à l'API, puis demande au serveur l'état de la base.
+  ipcMain.handle('monitor', async () => {
+    const t0 = Date.now();
+    const health = await api('GET', '/health');
+    const apiState = { ok: health.status === 200, ms: Date.now() - t0, version: (health.data && health.data.version) || '' };
+    let details = null;
+    if (apiState.ok) {
+      const r = await api('GET', '/admin/monitor');
+      if (r.status === 200) details = r.data;
+      else if (r.status === 401) { saveToken(null); return { expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') }; }
+      else details = { failed: true, status: r.status };
+    }
+    return { at: Date.now(), api: apiState, details, live: eventsConnected };
   });
   ipcMain.handle('auth-logout', async () => {
     if (token) await api('POST', '/auth/logout');

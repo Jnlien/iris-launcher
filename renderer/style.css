@@ -221,3 +221,24 @@ body.adminMode .search{visibility:hidden}
 .arow.protected{border-style:dashed}
 .asel:disabled{opacity:.5;cursor:not-allowed}
 .disabledCheck{opacity:.5;cursor:not-allowed}
+
+/* État de connexion d'un compte : une barre au bord gauche de la ligne, comme le menu sélectionné. */
+.arow.online{box-shadow:inset 3px 0 0 #5fd08a}
+.arow.offline{box-shadow:inset 3px 0 0 #3a3a45}
+
+/* Monitoring */
+.monGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.mon{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:inset 3px 0 0 #3a3a45}
+.mon.ok{box-shadow:inset 3px 0 0 #5fd08a}
+.mon.bad{box-shadow:inset 3px 0 0 #ff7b72;border-color:#5a2b2b}
+.mon.warn{box-shadow:inset 3px 0 0 #ffc46b}
+.monHead{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.8rem;font-weight:700}
+.monDot{width:8px;height:8px;border-radius:50%;background:#3a3a45}
+.mon.ok .monDot{background:#5fd08a}
+.mon.bad .monDot{background:#ff7b72}
+.mon.warn .monDot{background:#ffc46b}
+.monValue{font:700 1.35rem/1.2 var(--display)}
+.mon.bad .monValue{color:#ff9c94}
+.spark{display:flex;align-items:flex-end;gap:3px;height:72px;padding-top:4px}
+.spark span{flex:1 1 0;min-width:2px;max-width:14px;border-radius:2px 2px 0 0;background:var(--accent)}
+.spark span.bad{background:#ff7b72;opacity:.55}
