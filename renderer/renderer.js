@@ -86,7 +86,16 @@
   items = info.menus.map((m, i) => {
     const b = el('button', 'item');
     b.type = 'button';
-    b.append(menuIcon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
+    // Menu VIP : violet translucide ; verrouillé (cadenas) pour les comptes qui n'y ont pas accès.
+    if (m.vip) b.classList.add('vip');
+    if (m.locked) b.classList.add('lockedMenu');
+    const tail = el('span', 'count');
+    if (m.locked) { tail.classList.add('lockIcon'); tail.append(icon('lock')); tail.title = 'Réservé aux VIP'; }
+    else tail.textContent = String(m.cardIds.length);
+    const label = el('span', 'itemLabel', m.name);
+    b.append(menuIcon(m.icon), label);
+    if (m.vip) b.append(el('span', 'vipTag', 'VIP'));
+    b.append(tail);
     b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); closeAdmin(); render(); });
     $('menu').append(b);
     return b;
@@ -222,7 +231,9 @@
       card.hidden = !ok;
       if (ok) shown += 1;
     });
-    $('empty').hidden = shown > 0;
+    const locked = !!(menu && menu.locked);
+    $('vipLock').hidden = !locked;
+    $('empty').hidden = shown > 0 || locked;
     $('empty').textContent = !info.menus.length
       ? 'Aucun menu disponible pour votre compte.'
       : q ? 'Aucune carte ne correspond à « ' + query.trim() + ' » dans ce menu.' : 'Ce menu ne contient encore aucune carte.';
@@ -486,11 +497,12 @@
     const picker = iconPicker(m.icon || 'link');
     grid.append(field('Nom', name), picker.node);
     const all = check('Affiche aussi les cartes de tous les autres menus', m.all);
+    const vip = check('Menu VIP : visible par tous, ouvert seulement aux comptes VIP et Développeur', m.vip);
     const roles = rolePicker(m.roles || []);
     const btns = el('div', 'abtns');
     (extra || []).forEach((b) => btns.append(b));
-    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: picker.get(), all: all.input.checked, roles: roles.get() })));
-    row.append(grid, picker.panel, all.node, roles.node, btns);
+    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: picker.get(), all: all.input.checked, vip: vip.input.checked, roles: roles.get() })));
+    row.append(grid, picker.panel, all.node, vip.node, roles.node, btns);
     return row;
   }
   function renderMenus(body) {
@@ -501,7 +513,7 @@
       body.append(menuForm(m, (data) => mutate('PATCH', '/admin/menus/' + m.id, data, 'Menu enregistré.'), 'Enregistrer', extra));
     });
     body.append(el('h2', 'asub', 'Nouveau menu'),
-      menuForm({ name: '', icon: 'link', all: false, roles: [] }, (data) => mutate('POST', '/admin/menus', data, 'Menu ajouté.'), 'Ajouter le menu'));
+      menuForm({ name: '', icon: 'link', all: false, vip: false, roles: [] }, (data) => mutate('POST', '/admin/menus', data, 'Menu ajouté.'), 'Ajouter le menu'));
   }
 
   function cardForm(c, onSave, saveLabel, onCancel) {
@@ -975,6 +987,7 @@
   // --- Mises à jour en direct ---
   // Le serveur signale les changements de menus, de cartes ou de rôle, et le verrouillage du compte.
   $('lockIcon').append(icon('lock'));
+  $('vipLockIcon').append(icon('lock'));
   window.lanceur.onLive((state) => {
     if (state.state === 'locked') {
       closeSite();

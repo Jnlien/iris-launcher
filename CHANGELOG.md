@@ -6,6 +6,12 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Menus VIP : une case à cocher dans l'administration ; ils s'affichent en violet translucide, et restent visibles mais verrouillés pour les comptes sans le rôle VIP.
+
+### Modifié
+- Le bouton Administration est doré, avec un reflet animé.
+
 ## [1.1.0-beta.3] - 2026-12-16
 
 ### Ajouté

@@ -51,7 +51,8 @@ function buildCatalog(rawMenus) {
           logos
         });
       });
-      return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, cardIds: ids };
+      // vip : menu VIP ; locked : ce compte le voit mais ne peut pas l'ouvrir (le serveur n'a pas envoyé ses cartes).
+      return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, vip: m.vip === true, locked: m.locked === true, cardIds: ids };
     });
   menus.forEach((m) => { if (m.all) m.cardIds = cards.map((c) => c.id); });
   return { menus, cards };
