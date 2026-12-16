@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Cartes réservées : une carte Premium ou Premium+ reste visible par tous les comptes, verrouillée (cadenas, « Réservé Premium »). Un clic mène à la boutique. Son adresse n'est pas envoyée aux comptes qui n'y ont pas droit. Demande l'API 1.2.0.
+
 ## [1.1.0-beta.9] - 2026-12-16
 
 ### Corrigé

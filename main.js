@@ -33,13 +33,16 @@ function buildCatalog(rawMenus) {
           const u = new URL(String(c.url));
           if (u.protocol === 'https:' || u.protocol === 'http:') url = u.href;
         } catch (e) { /* carte ignorée */ }
-        if (!url || !c.title) return;
-        const hostname = new URL(url).hostname;
+        // Carte réservée que ce compte voit sans pouvoir l'ouvrir : le serveur n'a pas envoyé son adresse.
+        const locked = c.locked === true;
+        if (locked) url = null;
+        if ((!url && !locked) || !c.title) return;
+        const hostname = url ? new URL(url).hostname : '';
         // Logo : fichier du dossier icons/ ou adresse https ; sinon logo du site récupéré automatiquement.
         const logos = [
           localOrHttps(c.icon, 'icons', 'png|svg|ico|jpg|jpeg|webp'),
-          'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(hostname),
-          new URL('/favicon.ico', url).href
+          url && 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(hostname),
+          url && new URL('/favicon.ico', url).href
         ].filter(Boolean);
         ids.push(cards.length);
         cards.push({
@@ -53,6 +56,7 @@ function buildCatalog(rawMenus) {
             ? [1, 2].filter((t) => c.tiers.map(Number).includes(t))
             : (tier ? [tier] : []),
           url,
+          locked,
           host: hostname.replace(/^www\./, ''),
           image: localOrHttps(c.image, 'images', 'png|jpg|jpeg|webp|svg|gif'),
           logos
@@ -536,13 +540,13 @@ if (!app.requestSingleInstanceLock()) {
   // Le rendu n'envoie qu'un numéro de carte : impossible d'ouvrir ou de copier une adresse que le serveur n'a pas envoyée.
   ipcMain.handle('open-link', (_e, id) => {
     const card = catalog.cards[id];
-    if (!card) return false;
+    if (!card || !card.url) return false;
     shell.openExternal(card.url);
     return true;
   });
   ipcMain.handle('view-open', (_e, id, bounds) => {
     const card = catalog.cards[id];
-    if (!card || !win) return false;
+    if (!card || !card.url || !win) return false;
     openView(card.url, bounds);
     return true;
   });
@@ -559,7 +563,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   ipcMain.handle('copy-link', (_e, id) => {
     const card = catalog.cards[id];
-    if (!card) return false;
+    if (!card || !card.url) return false;
     clipboard.writeText(card.url);
     return true;
   });

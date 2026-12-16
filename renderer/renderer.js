@@ -154,25 +154,41 @@
     }
 
     const foot = el('div', 'foot');
-    const copy = el('button', 'btn icon');
-    copy.type = 'button';
-    copy.title = 'Copier le lien';
-    copy.setAttribute('aria-label', 'Copier le lien de ' + c.title);
-    copy.append(icon('copy'));
-    copy.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      if (!(await window.lanceur.copy(c.id))) return;
-      copy.replaceChildren(icon('check'));
-      copy.classList.add('done');
-      setTimeout(() => { copy.replaceChildren(icon('copy')); copy.classList.remove('done'); }, 1400);
-    });
-    const open = el('button', 'btn', 'Ouvrir');
-    open.type = 'button';
-    open.setAttribute('aria-label', 'Ouvrir ' + c.title);
-    open.addEventListener('click', (e) => { e.stopPropagation(); openSite(c); });
-    // Toute la carte est cliquable : le site s'affiche dans l'application.
-    card.addEventListener('click', () => openSite(c));
-    foot.append(el('span', 'host', c.host), copy, open);
+    if (c.locked) {
+      // Carte réservée : visible, mais sans adresse. Un clic mène à la boutique, où le rôle s'obtient.
+      const need = TIER_NAMES[Math.min(...c.tiers)] || 'Premium';
+      card.classList.add('lockedCard');
+      card.title = 'Réservé ' + need;
+      const mark = el('span', 'coverLock');
+      mark.append(icon('lock'));
+      cover.append(mark);
+      const unlock = el('button', 'btn', 'Débloquer');
+      unlock.type = 'button';
+      unlock.setAttribute('aria-label', 'Débloquer ' + c.title + ' dans la boutique');
+      unlock.addEventListener('click', (e) => { e.stopPropagation(); openShop(); });
+      card.addEventListener('click', () => openShop());
+      foot.append(el('span', 'host', 'Réservé ' + need), unlock);
+    } else {
+      const copy = el('button', 'btn icon');
+      copy.type = 'button';
+      copy.title = 'Copier le lien';
+      copy.setAttribute('aria-label', 'Copier le lien de ' + c.title);
+      copy.append(icon('copy'));
+      copy.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!(await window.lanceur.copy(c.id))) return;
+        copy.replaceChildren(icon('check'));
+        copy.classList.add('done');
+        setTimeout(() => { copy.replaceChildren(icon('copy')); copy.classList.remove('done'); }, 1400);
+      });
+      const open = el('button', 'btn', 'Ouvrir');
+      open.type = 'button';
+      open.setAttribute('aria-label', 'Ouvrir ' + c.title);
+      open.addEventListener('click', (e) => { e.stopPropagation(); openSite(c); });
+      // Toute la carte est cliquable : le site s'affiche dans l'application.
+      card.addEventListener('click', () => openSite(c));
+      foot.append(el('span', 'host', c.host), copy, open);
+    }
     card.append(foot);
 
     card.dataset.search = [c.title, c.description, c.tag, c.host].join(' ').toLowerCase();
