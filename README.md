@@ -13,6 +13,10 @@ L'adresse de l'API se règle dans `app.config.json` (`"api": "https://…"`). Ta
 
 Un compte au rôle Développeur voit une entrée « Administration » en bas du panneau de gauche. Il y gère les comptes (rôle, désactivation), les rôles, les menus et les cartes. Les changements s'appliquent tout de suite, sans nouvelle version.
 
+## Premium et boutique
+
+Un menu peut être réservé Premium ou Premium+ dans l'administration. Il reste visible par tous, en violet, mais verrouillé pour les comptes sans le rôle. La page Boutique vend ces rôles pour 30 jours par PayPal ; le paiement s'ouvre dans le navigateur et le rôle s'active en direct. Prix, durée et identifiants PayPal se règlent côté API.
+
 ## Modifier les menus et les cartes
 
 Tout est défini dans `links.json` : une liste de menus (panneau de gauche), chacun avec ses cartes. Ce fichier n'est plus embarqué dans l'application : il ne sert qu'au premier remplissage de la base. Ensuite, menus et cartes se gèrent depuis l'administration.

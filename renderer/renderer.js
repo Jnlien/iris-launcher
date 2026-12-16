@@ -64,6 +64,7 @@
     return e;
   }
 
+  const TIER_NAMES = { 1: 'Premium', 2: 'Premium+' };
   let active = 0;
   let query = '';
 
@@ -86,17 +87,18 @@
   items = info.menus.map((m, i) => {
     const b = el('button', 'item');
     b.type = 'button';
-    // Menu VIP : violet translucide ; verrouillé (cadenas) pour les comptes qui n'y ont pas accès.
-    if (m.vip) b.classList.add('vip');
+    // Menu Premium ou Premium+ : violet translucide ; verrouillé (cadenas) pour les comptes qui n'y ont pas accès.
+    if (m.tier) b.classList.add('vip');
+    if (m.tier === 2) b.classList.add('plus');
     if (m.locked) b.classList.add('lockedMenu');
     const tail = el('span', 'count');
-    if (m.locked) { tail.classList.add('lockIcon'); tail.append(icon('lock')); tail.title = 'Réservé aux VIP'; }
+    if (m.locked) { tail.classList.add('lockIcon'); tail.append(icon('lock')); tail.title = 'Réservé ' + TIER_NAMES[m.tier]; }
     else tail.textContent = String(m.cardIds.length);
     const label = el('span', 'itemLabel', m.name);
     b.append(menuIcon(m.icon), label);
-    if (m.vip) b.append(el('span', 'vipTag', 'VIP'));
+    if (m.tier) b.append(el('span', 'vipTag', m.tier === 2 ? 'PREMIUM+' : 'PREMIUM'));
     b.append(tail);
-    b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); closeAdmin(); render(); });
+    b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); closeAdmin(); closeShop(); render(); });
     $('menu').append(b);
     return b;
   });
@@ -175,6 +177,7 @@
   function openSite(c) {
     closeProfile();
     closeAdmin();
+    closeShop();
     siteOpen = true;
     $('scroll').hidden = true;
     $('viewer').hidden = false;
@@ -233,6 +236,12 @@
     });
     const locked = !!(menu && menu.locked);
     $('vipLock').hidden = !locked;
+    if (locked) {
+      const tierName = TIER_NAMES[menu.tier] || 'Premium';
+      $('vipLockTitle').textContent = 'Menu réservé ' + tierName;
+      $('vipLockText').textContent = 'Ce menu est visible par tous, mais seuls les comptes ' + tierName +
+        (menu.tier === 1 ? ' et Premium+' : '') + " peuvent l'ouvrir. Le rôle s'obtient dans la boutique.";
+    }
     $('empty').hidden = shown > 0 || locked;
     $('empty').textContent = !info.menus.length
       ? 'Aucun menu disponible pour votre compte.'
@@ -241,7 +250,7 @@
   // La recherche est toujours disponible dans la barre du haut : elle ramène aux cartes.
   $('searchIcon').append(icon('search'));
   $('accChevron').append(icon('chevron'));
-  $('search').addEventListener('input', (e) => { query = e.target.value; closeSite(); closeProfile(); closeAdmin(); render(); });
+  $('search').addEventListener('input', (e) => { query = e.target.value; closeSite(); closeProfile(); closeAdmin(); closeShop(); render(); });
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.body.classList.contains('locked')) {
       e.preventDefault();
@@ -255,10 +264,96 @@
     }
   });
 
+  // --- Boutique : achat des rôles Premium et Premium+ ---
+  let shopOpen = false;
+  let shopWaiting = false; // un paiement est ouvert dans le navigateur
+  function dateFr(value) {
+    return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function money(amount, currency) {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(amount);
+  }
+  function paintShop(d) {
+    const tier = { premium: 1, 'premium-plus': 2 }[d.role] || 0;
+    const active = d.expiresAt && new Date(d.expiresAt) > new Date();
+    $('shopStatus').textContent = me.developer ? 'Votre compte Développeur a déjà accès à tous les menus.'
+      : tier && active ? 'Votre rôle ' + TIER_NAMES[tier] + " est actif jusqu'au " + dateFr(d.expiresAt) + '.'
+        : "Vous n'avez pas de rôle Premium pour l'instant.";
+    const box = $('shopOffers');
+    box.replaceChildren();
+    d.offers.forEach((o) => {
+      const card = el('div', 'offer' + (o.tier === 2 ? ' plus' : ''));
+      card.append(el('span', 'vipTag', o.tier === 2 ? 'PREMIUM+' : 'PREMIUM'), el('h2', null, o.name));
+      const priceLine = el('div', 'offerPrice');
+      priceLine.append(el('span', 'num', money(o.price, d.currency)), el('span', 'per', 'pour ' + d.days + ' jours'));
+      card.append(priceLine);
+      const list = el('ul', 'offerList');
+      (o.tier === 2
+        ? ['Accès aux menus Premium+', 'Accès aux menus Premium', 'Sans renouvellement automatique']
+        : ['Accès aux menus Premium', 'Sans renouvellement automatique'])
+        .forEach((line) => list.append(el('li', null, line)));
+      card.append(list);
+      const sameActive = tier === o.tier && active;
+      const buy = el('button', 'primary', sameActive ? 'Prolonger de ' + d.days + ' jours' : 'Acheter avec PayPal');
+      buy.type = 'button';
+      const higher = tier > o.tier && active;
+      buy.disabled = !d.enabled || me.developer || higher;
+      if (higher) buy.textContent = 'Inclus dans votre rôle';
+      buy.addEventListener('click', async () => {
+        buy.disabled = true;
+        say('shopMsg', '');
+        const r = await window.lanceur.shopCheckout(o.id);
+        buy.disabled = false;
+        if (!r.ok) { say('shopMsg', r.message, true); return; }
+        shopWaiting = true;
+        say('shopMsg', "Le paiement est ouvert dans votre navigateur. Une fois validé chez PayPal, votre rôle s'active ici tout seul.");
+      });
+      card.append(buy);
+      box.append(card);
+    });
+    $('shopNote').textContent = !d.enabled ? "Le paiement en ligne n'est pas encore activé. Contactez un administrateur pour obtenir un rôle."
+      : d.sandbox ? 'Mode test : les paiements passent par le bac à sable PayPal, aucun argent réel ne circule.'
+        : 'Paiement sécurisé par PayPal, dans votre navigateur. Le rôle dure ' + d.days + " jours et n'est pas renouvelé automatiquement.";
+  }
+  async function loadShop() {
+    const r = await window.lanceur.shop();
+    if (!shopOpen) return;
+    if (r.expired) { closeShop(); apply(r, 'login'); return; }
+    if (!r.ok) { $('shopOffers').replaceChildren(); $('shopStatus').textContent = ''; $('shopNote').textContent = ''; say('shopMsg', r.message, true); return; }
+    paintShop(r.data);
+  }
+  function openShop() {
+    closeSite();
+    closeProfile();
+    closeAdmin();
+    shopOpen = true;
+    $('scroll').hidden = true;
+    $('shop').hidden = false;
+    $('shopBtn').setAttribute('aria-current', 'page');
+    items.forEach((b) => b.removeAttribute('aria-current'));
+    say('shopMsg', '');
+    $('shopStatus').textContent = 'Chargement…';
+    $('shopOffers').replaceChildren();
+    $('shopNote').textContent = '';
+    loadShop();
+  }
+  function closeShop() {
+    if (!shopOpen) return;
+    shopOpen = false;
+    shopWaiting = false;
+    $('shop').hidden = true;
+    $('shopBtn').removeAttribute('aria-current');
+    $('scroll').hidden = false;
+    render();
+  }
+  $('shopIcon').append(menuIcon('shopping-bag'));
+  $('shopBtn').addEventListener('click', () => (shopOpen ? closeShop() : openShop()));
+  $('shopClose').addEventListener('click', closeShop);
+
   // --- Administration (réservée au rôle développeur) ---
-  const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null, mon: null, monApi: [], monDb: [], monTimer: null };
+  const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null, mon: null, monApi: [], monDb: [], monTimer: null, payments: null };
   // Sections de l'administration : ce sont elles qui remplacent le menu de gauche.
-  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['monitor', 'Monitoring', 'pulse'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards']];
+  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['monitor', 'Monitoring', 'pulse'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards'], ['payments', 'Paiements', 'wallet']];
 
   async function adminCall(method, pathname, body, okText) {
     const r = await window.lanceur.admin(method, pathname, body);
@@ -388,7 +483,7 @@
     return node;
   }
   function renderUsers(body) {
-    body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou verrouillez-le. Un compte verrouillé est bloqué immédiatement, même si l\'application est ouverte, et ne peut plus se connecter.'));
+    body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou verrouillez-le. Un compte verrouillé est bloqué immédiatement, même si l\'application est ouverte, et ne peut plus se connecter. Premium et Premium+ accordés ici durent 30 jours, comme un achat.'));
     const roleOptions = adm.roles.map((r) => [r.slug, r.name]);
     adm.users.forEach((u) => {
       const row = el('div', 'arow');
@@ -397,7 +492,8 @@
       row.classList.add(u.online ? 'online' : 'offline');
       row.title = u.online ? u.username + ' est en ligne' : u.username + ' est hors ligne';
       who.append(el('strong', null, u.username), document.createElement('br'),
-        el('span', 'meta', (u.online ? 'En ligne' : 'Hors ligne') + ' · ' + u.email + ' · dernière connexion ' + ago(u.lastLoginAt)));
+        el('span', 'meta', (u.online ? 'En ligne' : 'Hors ligne') + ' · ' + u.email + ' · dernière connexion ' + ago(u.lastLoginAt) +
+          (u.roleExpiresAt ? ' · rôle jusqu\'au ' + dateFr(u.roleExpiresAt) : '')));
       const role = select(roleOptions, u.role);
       role.setAttribute('aria-label', 'Rôle de ' + u.username);
       const off = check('Verrouillé', u.disabled);
@@ -495,14 +591,14 @@
     const grid = el('div', 'agrid');
     const name = input(m.name, 'Nom du menu', 64);
     const picker = iconPicker(m.icon || 'link');
-    grid.append(field('Nom', name), picker.node);
+    grid.append(field('Nom', name), picker.node, field('Accès (un menu réservé reste visible, mais verrouillé)', tier));
     const all = check('Affiche aussi les cartes de tous les autres menus', m.all);
-    const vip = check('Menu VIP : visible par tous, ouvert seulement aux comptes VIP et Développeur', m.vip);
+    const tier = select([[0, 'Ouvert à tous'], [1, 'Réservé Premium (et Premium+)'], [2, 'Réservé Premium+']], m.tier || 0);
     const roles = rolePicker(m.roles || []);
     const btns = el('div', 'abtns');
     (extra || []).forEach((b) => btns.append(b));
-    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: picker.get(), all: all.input.checked, vip: vip.input.checked, roles: roles.get() })));
-    row.append(grid, picker.panel, all.node, vip.node, roles.node, btns);
+    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: picker.get(), all: all.input.checked, tier: Number(tier.value), roles: roles.get() })));
+    row.append(grid, picker.panel, all.node, roles.node, btns);
     return row;
   }
   function renderMenus(body) {
@@ -513,7 +609,7 @@
       body.append(menuForm(m, (data) => mutate('PATCH', '/admin/menus/' + m.id, data, 'Menu enregistré.'), 'Enregistrer', extra));
     });
     body.append(el('h2', 'asub', 'Nouveau menu'),
-      menuForm({ name: '', icon: 'link', all: false, vip: false, roles: [] }, (data) => mutate('POST', '/admin/menus', data, 'Menu ajouté.'), 'Ajouter le menu'));
+      menuForm({ name: '', icon: 'link', all: false, tier: 0, roles: [] }, (data) => mutate('POST', '/admin/menus', data, 'Menu ajouté.'), 'Ajouter le menu'));
   }
 
   function cardForm(c, onSave, saveLabel, onCancel) {
@@ -569,6 +665,7 @@
 
   function goSection(key) {
     adm.tab = key;
+    if (key === 'payments') { adm.payments = null; loadPayments(); }
     adm.editing = null;
     say('adminMsg', '');
     $('admin').scrollTop = 0;
@@ -581,7 +678,7 @@
     SECTIONS.forEach(([key, label, ic]) => {
       const b = el('button', 'item');
       b.type = 'button';
-      b.append(icon(ic), el('span', null, label));
+      b.append(menuIcon(ic), el('span', null, label));
       if (adm.tab === key) b.setAttribute('aria-current', 'page');
       b.addEventListener('click', () => goSection(key));
       nav.append(b);
@@ -656,6 +753,28 @@
     });
     roles.append(bars);
     body.append(roles);
+  }
+
+  // --- Paiements de la boutique ---
+  const PAY_STATUS = { created: 'En attente', capturing: 'En cours', captured: 'Payé', failed: 'Échoué' };
+  async function loadPayments() {
+    const data = await adminCall('GET', '/admin/payments');
+    adm.payments = data ? data.payments : [];
+    if (adm.open && adm.tab === 'payments') renderAdmin();
+  }
+  function renderPayments(body) {
+    body.append(el('p', 'anote', 'Les 100 derniers achats de la boutique. Seul un paiement « Payé » a donné un rôle.'));
+    if (!adm.payments) { body.append(el('p', 'anote', 'Chargement…')); return; }
+    if (!adm.payments.length) { body.append(el('p', 'anote', 'Aucun paiement pour l\'instant.')); return; }
+    adm.payments.forEach((p) => {
+      const row = el('div', 'arow');
+      const who = el('div', 'grow');
+      who.append(el('strong', null, p.username), document.createElement('br'),
+        el('span', 'meta', (p.offer === 'premium-plus' ? 'Premium+' : 'Premium') + ' · ' + new Date(p.createdAt).toLocaleString('fr-FR')));
+      const badge = el('span', 'badge pay-' + p.status, PAY_STATUS[p.status] || p.status);
+      row.append(who, el('strong', null, money(p.amount, p.currency)), badge);
+      body.append(row);
+    });
   }
 
   // --- Monitoring ---
@@ -746,7 +865,7 @@
     const body = $('adminBody');
     const top = $('admin').scrollTop;
     body.replaceChildren();
-    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards, monitor: renderMonitor })[adm.tab](body);
+    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards, monitor: renderMonitor, payments: renderPayments })[adm.tab](body);
     syncMonitorTimer();
     $('admin').scrollTop = top;
   }
@@ -764,6 +883,7 @@
   function openAdmin() {
     closeSite();
     closeProfile();
+    closeShop();
     adm.open = true;
     adm.tab = 'dashboard';
     adm.editing = null;
@@ -825,6 +945,7 @@
   function openProfile() {
     closeSite();
     closeAdmin();
+    closeShop();
     profileOpen = true;
     pendingAvatar = undefined;
     $('scroll').hidden = true;
@@ -981,6 +1102,7 @@
   $('logout').addEventListener('click', async () => {
     closeSite();
     closeProfile();
+    closeShop();
     closeAdmin(true);
     apply(await window.lanceur.logout(), 'login');
   });
@@ -988,18 +1110,20 @@
   // Le serveur signale les changements de menus, de cartes ou de rôle, et le verrouillage du compte.
   $('lockIcon').append(icon('lock'));
   $('vipLockIcon').append(icon('lock'));
+  $('vipLockShop').addEventListener('click', () => openShop());
   window.lanceur.onLive((state) => {
     if (state.state === 'locked') {
       closeSite();
       closeProfile();
       closeAdmin(true);
+      closeShop();
       me = null;
       showAuth('login', '');
       $('lock').hidden = false;
       $('lockOk').focus();
       return;
     }
-    if (state.state !== 'in') { closeSite(); closeProfile(); closeAdmin(true); apply(state, 'login'); return; }
+    if (state.state !== 'in') { closeSite(); closeProfile(); closeAdmin(true); closeShop(); apply(state, 'login'); return; }
     // Même compte, contenu à jour : on garde le menu ouvert et la recherche en cours.
     info = { menus: state.menus, cards: state.cards };
     me = state.user;
@@ -1011,6 +1135,15 @@
       return;
     }
     refreshCatalog();
+    if (shopOpen) {
+      // Le rôle vient de changer pendant que la boutique est ouverte : c'est l'achat qui vient d'aboutir.
+      const bought = shopWaiting && state.user.roleExpiresAt;
+      shopWaiting = false;
+      $('shopBtn').setAttribute('aria-current', 'page');
+      items.forEach((b) => b.removeAttribute('aria-current'));
+      loadShop().then(() => { if (bought) say('shopMsg', 'Paiement confirmé : votre rôle ' + state.user.roleName + ' est actif.'); });
+      return;
+    }
     render();
   });
   $('lockOk').addEventListener('click', () => { $('lock').hidden = true; showAuth('login', 'Ce compte est verrouillé par un administrateur.'); });

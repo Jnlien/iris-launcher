@@ -51,8 +51,8 @@ function buildCatalog(rawMenus) {
           logos
         });
       });
-      // vip : menu VIP ; locked : ce compte le voit mais ne peut pas l'ouvrir (le serveur n'a pas envoyé ses cartes).
-      return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, vip: m.vip === true, locked: m.locked === true, cardIds: ids };
+      // tier : 1 = menu Premium, 2 = Premium+ ; locked : ce compte le voit mais ne peut pas l'ouvrir (le serveur n'a pas envoyé ses cartes).
+      return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, tier: [1, 2].includes(Number(m.tier)) ? Number(m.tier) : 0, locked: m.locked === true, cardIds: ids };
     });
   menus.forEach((m) => { if (m.all) m.cardIds = cards.map((c) => c.id); });
   return { menus, cards };
@@ -147,6 +147,7 @@ function cleanUser(u) {
     role,
     roleName: String(u.roleName || role),
     developer: role === 'developpeur',
+    roleExpiresAt: u.roleExpiresAt ? String(u.roleExpiresAt) : null,
     avatar
   };
 }
@@ -483,6 +484,28 @@ if (!app.requestSingleInstanceLock()) {
       return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') };
     }
     return { ok: false, message: (r.data && r.data.message) || 'Action impossible. Réessayez.' };
+  });
+  // Boutique : les offres et les prix viennent du serveur. Le paiement s'ouvre dans le navigateur de l'utilisateur,
+  // sur le site de PayPal uniquement.
+  ipcMain.handle('shop-info', async () => {
+    const r = await api('GET', '/shop');
+    if (r.status === 200) return { ok: true, data: r.data };
+    if (r.status === 401) { saveToken(null); return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') }; }
+    return { ok: false, message: r.status === 404 ? "La boutique n'est pas encore disponible sur le serveur." : (r.data && r.data.message) || 'Boutique injoignable. Réessayez.' };
+  });
+  ipcMain.handle('shop-checkout', async (_e, offer) => {
+    const r = await api('POST', '/shop/checkout', { offer: String(offer || '') });
+    if (r.status !== 200 || !r.data || !r.data.url) {
+      return { ok: false, message: (r.data && r.data.message) || 'Paiement impossible pour le moment.' };
+    }
+    let target;
+    try { target = new URL(String(r.data.url)); } catch (e) { target = null; }
+    const trusted = target && target.protocol === 'https:' && /(^|\.)paypal\.com$/.test(target.hostname);
+    if (!trusted) return { ok: false, message: "L'adresse de paiement reçue n'est pas celle de PayPal : paiement annulé." };
+    try { await shell.openExternal(target.href); } catch (e) {
+      return { ok: false, message: "Impossible d'ouvrir votre navigateur pour le paiement." };
+    }
+    return { ok: true };
   });
   // Monitoring : l'application mesure elle-même son accès à l'API, puis demande au serveur l'état de la base.
   ipcMain.handle('monitor', async () => {

@@ -10,7 +10,7 @@ button,input{font:inherit;color:inherit}
 [hidden]{display:none!important}
 
 /* Panneau latéral */
-#sidebar{flex:none;width:232px;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line)}
+#sidebar{flex:none;width:260px;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line)}
 #brand{display:flex;align-items:center;gap:10px;height:60px;padding:0 20px;border-bottom:1px solid var(--line);font:700 1.25rem/1 var(--display);letter-spacing:.01em;-webkit-app-region:drag}
 #brandMark{width:18px;height:18px;border-radius:50%;border:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 9px var(--accent)}
 #menu{flex:1;overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
@@ -254,7 +254,7 @@ body.adminMode .search{visibility:hidden}
 .iconBtn:hover{border-color:var(--ink)}
 .iconBtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 
-/* Menus VIP : violet translucide dans le panneau de gauche. */
+/* Menus Premium et Premium+ : violet translucide dans le panneau de gauche. */
 .item .itemLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item.vip{background:rgba(154,140,255,.14);color:#d3ccff;box-shadow:inset 0 0 0 1px rgba(154,140,255,.28)}
 .item.vip:hover{background:rgba(154,140,255,.22);color:#fff}
@@ -277,3 +277,25 @@ body.adminMode .search{visibility:hidden}
 #adminBtn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,244,200,.5),transparent);transform:skewX(-18deg);animation:sheen 3.6s ease-in-out infinite;pointer-events:none}
 @keyframes sheen{0%,55%{left:-60%}100%{left:130%}}
 @media (prefers-reduced-motion:reduce){#adminBtn::after{animation:none;left:28%;opacity:.5}}
+
+/* Premium+ : même violet, étiquette dorée. */
+.item.vip.plus .vipTag,.offer.plus .vipTag{background:rgba(232,190,90,.24);color:#f3d27a}
+#vipLock .primary{padding:0 18px;margin-top:4px}
+
+/* Boutique */
+#shopEntry{padding:10px 10px 0}
+#shopEntry+#adminEntry{border-top:0;padding-top:6px}
+#shopIcon{display:flex}
+#shop{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:24px 28px 28px}
+#shopOffers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;width:100%;max-width:720px}
+.offer{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:22px;background:rgba(154,140,255,.1);border:1px solid rgba(154,140,255,.3);border-radius:14px}
+.offer.plus{background:linear-gradient(160deg,rgba(154,140,255,.16),rgba(232,190,90,.08));border-color:rgba(232,190,90,.4)}
+.offer h2{margin:0;font:700 1.4rem/1.2 var(--display)}
+.offerPrice{display:flex;align-items:baseline;gap:8px}
+.offerPrice .num{font:700 2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.offerPrice .per{color:var(--muted);font-size:.85rem}
+.offerList{margin:0;padding:0 0 0 18px;color:#d6d2f0;font-size:.9rem;line-height:1.7}
+.offer .primary{align-self:stretch;margin-top:auto;padding:0 16px}
+#shopMsg{min-height:1.3em}
+.badge.pay-captured{color:#8fe0a8;border-color:#2f5a40}
+.badge.pay-failed{color:#ff9c94;border-color:#5a2b2b}

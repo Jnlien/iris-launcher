@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('lanceur', {
   login: (form) => ipcRenderer.invoke('auth-login', form),
   register: (form) => ipcRenderer.invoke('auth-register', form),
   logout: () => ipcRenderer.invoke('auth-logout'),
+  shop: () => ipcRenderer.invoke('shop-info'),
+  shopCheckout: (offer) => ipcRenderer.invoke('shop-checkout', offer),
   monitor: () => ipcRenderer.invoke('monitor'),
   admin: (method, pathname, body) => ipcRenderer.invoke('admin', method, pathname, body),
   saveProfile: (form) => ipcRenderer.invoke('profile-save', form),

@@ -7,7 +7,10 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 ## [Non publié]
 
 ### Ajouté
-- Menus VIP : une case à cocher dans l'administration ; ils s'affichent en violet translucide, et restent visibles mais verrouillés pour les comptes sans le rôle VIP.
+- Rôles Premium et Premium+ (Premium+ inclut Premium), valables 30 jours.
+- Menus réservés Premium ou Premium+ : affichés en violet translucide, visibles par tous mais verrouillés pour les comptes sans le rôle requis.
+- Boutique : achat ou prolongation de Premium et Premium+ par PayPal, avec activation du rôle en direct.
+- Administration : niveau d'accès de chaque menu, date de fin des rôles, liste des paiements.
 
 ### Modifié
 - Le bouton Administration est doré, avec un reflet animé.

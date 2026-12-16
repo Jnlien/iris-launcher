@@ -42,6 +42,9 @@
     <span id="brandName">Iris Launcher</span>
   </div>
   <nav id="menu" aria-label="Menus"></nav>
+  <div id="shopEntry">
+    <button class="item" id="shopBtn" type="button"><span id="shopIcon" aria-hidden="true"></span><span>Boutique</span></button>
+  </div>
   <div id="adminEntry" hidden>
     <button class="item" id="adminBtn" type="button"><span id="adminIcon" aria-hidden="true"></span><span id="adminLabel">Administration</span></button>
   </div>
@@ -73,6 +76,16 @@
     </div>
     <p class="formMsg" id="adminMsg" role="status"></p>
     <div id="adminBody"></div>
+  </div>
+  <div id="shop" hidden>
+    <div class="profHead">
+      <button class="btn" id="shopClose" type="button">← Cartes</button>
+      <h1>Boutique</h1>
+    </div>
+    <p id="shopStatus" class="anote"></p>
+    <div id="shopOffers"></div>
+    <p class="formMsg" id="shopMsg" role="status"></p>
+    <p id="shopNote" class="anote"></p>
   </div>
   <div id="profile" hidden>
     <div class="profHead">
@@ -121,8 +134,9 @@
     <h1 id="menuTitle"></h1>
     <div id="vipLock" hidden>
       <span id="vipLockIcon" aria-hidden="true"></span>
-      <h2>Menu réservé aux VIP</h2>
-      <p>Ce menu est visible par tous, mais seuls les comptes VIP peuvent l'ouvrir. Contactez un administrateur pour obtenir l'accès.</p>
+      <h2 id="vipLockTitle">Menu réservé</h2>
+      <p id="vipLockText"></p>
+      <button class="primary" id="vipLockShop" type="button">Voir la boutique</button>
     </div>
     <div id="grid"></div>
     <p id="empty" hidden></p>
