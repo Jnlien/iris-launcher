@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Retiré
+- Le dossier `server/` : l'API a maintenant son propre dépôt, `iris-launcher-api`.
+
 ### Modifié
 - L'administration devient une page à part : le panneau de gauche affiche son propre menu (Tableau de bord, Comptes, Rôles, Menus, Cartes) et un bouton de retour à l'application.
 

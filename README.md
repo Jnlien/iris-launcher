@@ -5,7 +5,7 @@ Menus et cartes sont fixés dans `links.json` ; l'app affiche sa version et se m
 
 ## Comptes
 
-L'application demande de se connecter avant d'afficher quoi que ce soit. Les comptes, les menus et les cartes sont dans une base MariaDB, servie par l'API du dossier `server/` (installation : `server/README.md`).
+L'application demande de se connecter avant d'afficher quoi que ce soit. Les comptes, les menus et les cartes sont dans une base MariaDB, servie par l'API du dépôt [iris-launcher-api](https://github.com/Jnlien/iris-launcher-api) (installation : son README).
 
 L'adresse de l'API se règle dans `app.config.json` (`"api": "https://…"`). Tant qu'elle est vide, l'application reste sur l'écran de connexion avec un message d'erreur.
 
@@ -39,7 +39,7 @@ Tout est défini dans `links.json` : une liste de menus (panneau de gauche), cha
 
 Un clic sur une carte affiche le site dans l'application, dans une vue isolée qui garde ses connexions d'une fois sur l'autre. Un bouton permet de l'ouvrir dans le navigateur. Certains sites refusent la connexion depuis une application de ce type (connexion Google notamment) : dans ce cas, utilisez ce bouton.
 
-Un menu ou une carte peut aussi porter `"roles": ["staff"]` pour n'être visible que par certains rôles (voir `server/README.md`).
+Un menu ou une carte peut aussi porter `"roles": ["staff"]` pour n'être visible que par certains rôles (voir le README de l'API).
 
 Un changement de menus ou de cartes fait dans l'administration est visible au prochain lancement des applications : pas besoin de nouvelle version. Seules les images locales (`images/`, `icons/`) restent embarquées dans l'application ; préférez une adresse `https://` pour une image ajoutée entre deux versions.
 
