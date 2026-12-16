@@ -142,7 +142,16 @@
 
     card.append(cover, el('h2', null, c.title));
     if (c.description) card.append(el('p', 'desc', c.description));
-    if (c.tag) card.append(el('span', 'tag', c.tag));
+    // Une carte d'un menu Premium ou Premium+ porte d'office la pastille de son niveau, avant son étiquette.
+    // Une étiquette saisie à la main qui dirait la même chose n'est pas répétée.
+    const tierName = TIER_NAMES[c.tier] || '';
+    const ownTag = c.tag && c.tag.trim().toLowerCase() !== tierName.toLowerCase() ? c.tag : '';
+    if (tierName || ownTag) {
+      const tags = el('div', 'tags');
+      if (tierName) tags.append(el('span', 'vipTag' + (c.tier === 2 ? ' plus' : ''), tierName));
+      if (ownTag) tags.append(el('span', 'tag', ownTag));
+      card.append(tags);
+    }
 
     const foot = el('div', 'foot');
     const copy = el('button', 'btn icon');

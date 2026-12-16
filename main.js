@@ -25,6 +25,8 @@ function buildCatalog(rawMenus) {
     .filter((m) => m && m.name)
     .map((m) => {
       const ids = [];
+      // Niveau du menu (1 = Premium, 2 = Premium+), recopié sur chacune de ses cartes pour leur pastille.
+      const tier = [1, 2].includes(Number(m.tier)) ? Number(m.tier) : 0;
       (Array.isArray(m.cards) ? m.cards : []).forEach((c) => {
         let url = null;
         try {
@@ -45,6 +47,7 @@ function buildCatalog(rawMenus) {
           title: String(c.title),
           description: c.description ? String(c.description) : '',
           tag: c.tag ? String(c.tag) : '',
+          tier,
           url,
           host: hostname.replace(/^www\./, ''),
           image: localOrHttps(c.image, 'images', 'png|jpg|jpeg|webp|svg|gif'),
@@ -52,7 +55,7 @@ function buildCatalog(rawMenus) {
         });
       });
       // tier : 1 = menu Premium, 2 = Premium+ ; locked : ce compte le voit mais ne peut pas l'ouvrir (le serveur n'a pas envoyé ses cartes).
-      return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, tier: [1, 2].includes(Number(m.tier)) ? Number(m.tier) : 0, locked: m.locked === true, cardIds: ids };
+      return { name: String(m.name), icon: String(m.icon || 'link'), all: m.all === true, tier, locked: m.locked === true, cardIds: ids };
     });
   menus.forEach((m) => { if (m.all) m.cardIds = cards.map((c) => c.id); });
   return { menus, cards };

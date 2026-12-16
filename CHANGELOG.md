@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Les cartes d'un menu Premium ou Premium+ portent automatiquement la pastille de leur niveau, dans tous les menus où elles s'affichent.
+
 ## [1.1.0-beta.7] - 2026-12-16
 
 ### Modifié
