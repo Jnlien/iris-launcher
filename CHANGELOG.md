@@ -6,6 +6,13 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Mises à jour en direct : un menu, une carte ou un rôle modifié dans l'administration apparaît tout de suite chez tous les comptes connectés, sans se reconnecter.
+- Verrouillage en direct : un compte verrouillé est bloqué immédiatement, avec une fenêtre qui l'en informe.
+
+### Modifié
+- « Désactivé » devient « Verrouillé » dans l'administration des comptes.
+
 ## [1.0.0-beta.8] - 2026-12-16
 
 ### Ajouté

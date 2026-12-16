@@ -120,6 +120,7 @@ function saveToken(value) {
 }
 
 function signedOut(message) {
+  stopEvents();
   user = null;
   catalog = { menus: [], cards: [] };
   closeView();
@@ -158,11 +159,79 @@ async function updateAccount(method, pathname, body) {
     saveToken(null);
     return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') };
   }
+  if (r.status === 403 && r.data && r.data.error === 'compte_verrouille') return { ok: false, expired: true, ...lockedOut() };
   const message = r.status === 413
     ? 'Image refusée : elle est trop volumineuse pour le serveur.'
     : (r.data && r.data.message) || 'Modification impossible. Réessayez.';
   return { ok: false, message };
 }
+// --- Mises à jour en direct ----------------------------------------------------------
+// L'application garde une connexion ouverte sur /events. Le serveur y signale tout changement
+// de menus, de cartes ou de rôle, et le verrouillage du compte.
+let eventsAbort = null;
+function stopEvents() {
+  if (eventsAbort) { eventsAbort.abort(); eventsAbort = null; }
+}
+function lockedOut() {
+  saveToken(null);
+  signedOut();
+  return { state: 'locked', message: 'Ce compte est verrouillé par un administrateur.' };
+}
+async function onLiveEvent(event) {
+  if (event === 'locked') { send('live', lockedOut()); return; }
+  if (event !== 'catalog') return;
+  const state = await loadAccount();
+  // Serveur momentanément injoignable : on garde l'affichage actuel, le flux se reconnectera.
+  if (state.state !== 'offline') send('live', state);
+}
+function startEvents() {
+  if (eventsAbort) return; // déjà à l'écoute
+  const ctrl = new AbortController();
+  eventsAbort = ctrl;
+  const base = apiBase();
+  const mine = token;
+  (async () => {
+    let first = true;
+    while (!ctrl.signal.aborted && token === mine) {
+      try {
+        const res = await net.fetch(base + '/events', {
+          headers: { Authorization: 'Bearer ' + mine, Accept: 'text/event-stream' },
+          signal: ctrl.signal
+        });
+        if (res.status === 401 || res.status === 403) {
+          // Session fermée ou compte verrouillé pendant une coupure : l'état réel est relu.
+          eventsAbort = null;
+          send('live', await loadAccount());
+          return;
+        }
+        if (!res.ok || !res.body) throw new Error('flux indisponible');
+        // Après une reconnexion, un changement a pu être manqué : on resynchronise.
+        if (!first) await onLiveEvent('catalog');
+        first = false;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let cut = buffer.indexOf('\n\n');
+          while (cut >= 0) {
+            const block = buffer.slice(0, cut);
+            buffer = buffer.slice(cut + 2);
+            const line = block.split('\n').find((l) => l.startsWith('event:'));
+            if (line && !ctrl.signal.aborted) await onLiveEvent(line.slice(6).trim());
+            cut = buffer.indexOf('\n\n');
+          }
+        }
+      } catch (e) { /* coupure réseau : nouvelle tentative ci-dessous */ }
+      if (ctrl.signal.aborted) return;
+      first = false;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  })();
+}
+
 // Charge le compte et ses cartes avec le jeton courant.
 async function loadAccount() {
   if (!token) return signedOut();
@@ -170,12 +239,14 @@ async function loadAccount() {
   if (r.status === 200 && r.data && r.data.user) {
     user = cleanUser(r.data.user);
     catalog = buildCatalog(r.data.menus);
+    startEvents();
     return publicState('in');
   }
   if (r.status === 401) {
     saveToken(null);
     return signedOut('Votre session a expiré. Reconnectez-vous.');
   }
+  if (r.status === 403 && r.data && r.data.error === 'compte_verrouille') return lockedOut();
   return { state: 'offline', message: (r.data && r.data.message) || 'Serveur injoignable. Réessayez.' };
 }
 async function authenticate(pathname, body) {

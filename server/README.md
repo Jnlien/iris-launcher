@@ -87,9 +87,16 @@ Pour nommer le premier développeur, créez le compte depuis l'application, ajou
 | POST | `/me/security` | Modifie l'e-mail et le mot de passe (`currentPassword` obligatoire) |
 | GET | `/catalog` | Menus et cartes visibles par le compte connecté |
 | … | `/admin/…` | Administration (rôle `developpeur` uniquement) : `roles`, `users`, `menus`, `cards` |
+| GET | `/events` | Flux en direct (Server-Sent Events) : signale les changements de menus, de cartes, de rôle et le verrouillage du compte |
 | GET | `/health` | Vérifie que l'API répond |
 
-`/auth/logout`, `/me`, `/me/security` et `/catalog` demandent l'en-tête `Authorization: Bearer <jeton>`, avec le jeton reçu à la connexion.
+`/auth/logout`, `/me`, `/me/security`, `/catalog` et `/events` demandent l'en-tête `Authorization: Bearer <jeton>`, avec le jeton reçu à la connexion.
+
+## Mises à jour en direct
+
+Chaque application ouverte garde une connexion sur `/events`. Quand un développeur modifie un menu, une carte ou un rôle, toutes les applications rechargent leur contenu dans la seconde. Quand un compte est verrouillé, son application est bloquée tout de suite.
+
+L'API envoie l'en-tête `X-Accel-Buffering: no` et un signal toutes les 20 secondes : avec Nginx, aucun réglage supplémentaire n'est nécessaire. Si la connexion se coupe, l'application la rouvre seule et se resynchronise.
 
 ## Sécurité
 

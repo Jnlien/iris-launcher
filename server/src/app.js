@@ -3,6 +3,7 @@ const { rateLimit } = require('express-rate-limit');
 const { hashPassword, verifyPassword, newToken, tokenHash } = require('./passwords');
 const { catalogFor } = require('./catalog');
 const { createAdminRouter } = require('./admin');
+const { createHub } = require('./events');
 
 // Pseudo : 3 à 24 caractères, lettres de toutes langues, chiffres et caractères spéciaux.
 // Refusés : espaces, caractères invisibles, « @ » (réservé aux e-mails) et « , » (séparateur de ADMIN_USERS).
@@ -43,6 +44,7 @@ function createApp(store, env) {
     handler: (_req, res) => fail(res, 429, 'trop_de_tentatives', 'Trop de tentatives. Réessayez dans quelques minutes.')
   });
 
+  const hub = createHub();
   const dummyHash = hashPassword('compte-inexistant');
 
   // Ce que l'application reçoit d'un compte, photo comprise.
@@ -69,7 +71,8 @@ function createApp(store, env) {
     const header = String(req.headers.authorization || '');
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     const user = token ? await store.findUserBySession(tokenHash(token)) : null;
-    if (!user || user.disabled) return fail(res, 401, 'non_connecte', 'Session expirée. Reconnectez-vous.');
+    if (user && user.disabled) return fail(res, 403, 'compte_verrouille', 'Ce compte est verrouillé par un administrateur.');
+    if (!user) return fail(res, 401, 'non_connecte', 'Session expirée. Reconnectez-vous.');
     req.user = user;
     req.tokenHash = tokenHash(token);
     return next();
@@ -110,7 +113,7 @@ function createApp(store, env) {
     // Le calcul est fait aussi pour un compte inconnu, afin que le temps de réponse ne le trahisse pas.
     const ok = await verifyPassword(password, user ? user.passwordHash : await dummyHash) && !!user;
     if (!ok) return fail(res, 401, 'identifiants_invalides', 'Pseudo, e-mail ou mot de passe incorrect.');
-    if (user.disabled) return fail(res, 403, 'compte_desactive', 'Ce compte est désactivé.');
+    if (user.disabled) return fail(res, 403, 'compte_verrouille', 'Ce compte est verrouillé par un administrateur.');
     return openSession(res, user);
   });
 
@@ -191,7 +194,10 @@ function createApp(store, env) {
     return res.json({ user: await publicUser(req.user), menus: catalogFor(menus, req.user.role) });
   });
 
-  app.use('/admin', requireUser, createAdminRouter(store));
+  // Flux en direct : l'application y reste connectée tant qu'elle est ouverte.
+  app.get('/events', requireUser, (req, res) => hub.attach(req, res));
+
+  app.use('/admin', requireUser, createAdminRouter(store, hub));
 
   app.use((_req, res) => fail(res, 404, 'introuvable', 'Adresse inconnue.'));
   // eslint-disable-next-line no-unused-vars

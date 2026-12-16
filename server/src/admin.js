@@ -26,7 +26,7 @@ function webUrl(value) {
   }
 }
 
-function createAdminRouter(store) {
+function createAdminRouter(store, hub) {
   const router = express.Router();
 
   router.use((req, res, next) => {
@@ -59,18 +59,21 @@ function createAdminRouter(store) {
       if (e.code === 'DUPLICATE') return fail(res, 409, 'deja_utilise', 'Un rôle porte déjà ce nom.');
       throw e;
     }
+    hub.toAll('catalog');
     return res.status(201).json({ ok: true, slug });
   });
   router.patch('/roles/:slug', async (req, res) => {
     const name = text(req.body && req.body.name, 48);
     if (name.length < 2) return fail(res, 400, 'nom_invalide', 'Donnez un nom de rôle de 2 à 48 caractères.');
     if (!(await store.renameRole(String(req.params.slug), name))) return fail(res, 404, 'introuvable', 'Ce rôle n\'existe plus.');
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
   router.delete('/roles/:slug', async (req, res) => {
     const slug = String(req.params.slug);
     if (slug === SUPER || slug === DEFAULT) return fail(res, 400, 'role_protege', 'Ce rôle ne peut pas être supprimé.');
     if (!(await store.deleteRole(slug))) return fail(res, 404, 'introuvable', 'Ce rôle n\'existe plus.');
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
 
@@ -95,6 +98,9 @@ function createAdminRouter(store) {
       return fail(res, 400, 'dernier_developpeur', 'Il doit rester au moins un développeur actif.');
     }
     await store.setUserAccess(target.id, { role, disabled });
+    // En direct : un compte verrouillé est bloqué tout de suite ; un changement de rôle recharge ses menus.
+    if (disabled) hub.lockUser(target.id);
+    else hub.toUser(target.id, 'catalog');
     return res.json({ ok: true });
   });
 
@@ -125,26 +131,32 @@ function createAdminRouter(store) {
   router.post('/menus', async (req, res) => {
     const m = await readMenu(req.body || {});
     if (m.error) return fail(res, 400, 'menu_invalide', m.error);
-    return res.status(201).json({ ok: true, id: await store.createMenu(m) });
+    const id = await store.createMenu(m);
+    hub.toAll('catalog');
+    return res.status(201).json({ ok: true, id });
   });
   router.post('/menus/order', async (req, res) => {
     const ids = (Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(Number).filter(Number.isInteger).slice(0, 500);
     await store.orderMenus(ids);
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
   router.patch('/menus/:id', async (req, res) => {
     const m = await readMenu(req.body || {});
     if (m.error) return fail(res, 400, 'menu_invalide', m.error);
     if (!(await store.updateMenu(idOf(req), m))) return fail(res, 404, 'introuvable', 'Ce menu n\'existe plus.');
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
   router.delete('/menus/:id', async (req, res) => {
     if (!(await store.deleteMenu(idOf(req)))) return fail(res, 404, 'introuvable', 'Ce menu n\'existe plus.');
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
   router.post('/menus/:id/order', async (req, res) => {
     const ids = (Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(Number).filter(Number.isInteger).slice(0, 1000);
     await store.orderCards(idOf(req), ids);
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
 
@@ -172,16 +184,20 @@ function createAdminRouter(store) {
   router.post('/cards', async (req, res) => {
     const c = await readCard(req.body || {});
     if (c.error) return fail(res, 400, 'carte_invalide', c.error);
-    return res.status(201).json({ ok: true, id: await store.createCard(c) });
+    const id = await store.createCard(c);
+    hub.toAll('catalog');
+    return res.status(201).json({ ok: true, id });
   });
   router.patch('/cards/:id', async (req, res) => {
     const c = await readCard(req.body || {});
     if (c.error) return fail(res, 400, 'carte_invalide', c.error);
     if (!(await store.updateCard(idOf(req), c))) return fail(res, 404, 'introuvable', 'Cette carte n\'existe plus.');
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
   router.delete('/cards/:id', async (req, res) => {
     if (!(await store.deleteCard(idOf(req)))) return fail(res, 404, 'introuvable', 'Cette carte n\'existe plus.');
+    hub.toAll('catalog');
     return res.json({ ok: true });
   });
 

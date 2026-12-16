@@ -23,6 +23,7 @@
     search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16.5 16.5L21 21',
     chevron: 'M6 9l6 6 6-6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
     check: 'M5 12l5 5 9-10'
   };
   function icon(name) {
@@ -344,7 +345,7 @@
   }
 
   function renderUsers(body) {
-    body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou désactivez-le. Un compte désactivé est déconnecté et ne peut plus se connecter.'));
+    body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou verrouillez-le. Un compte verrouillé est bloqué immédiatement, même si l\'application est ouverte, et ne peut plus se connecter.'));
     const roleOptions = adm.roles.map((r) => [r.slug, r.name]);
     adm.users.forEach((u) => {
       const row = el('div', 'arow');
@@ -352,7 +353,7 @@
       who.append(el('strong', null, u.username), document.createElement('br'), el('span', 'meta', u.email));
       const role = select(roleOptions, u.role);
       role.setAttribute('aria-label', 'Rôle de ' + u.username);
-      const off = check('Désactivé', u.disabled);
+      const off = check('Verrouillé', u.disabled);
       const send = () => mutate('PATCH', '/admin/users/' + u.id, { role: role.value, disabled: off.input.checked }, 'Compte ' + u.username + ' mis à jour.')
         .then((ok) => { if (!ok) { role.value = u.role; off.input.checked = u.disabled; } });
       role.addEventListener('change', send);
@@ -496,8 +497,10 @@
     $('admin').hidden = true;
     $('adminBtn').removeAttribute('aria-current');
     $('scroll').hidden = false;
+    // Le flux en direct a normalement déjà tout mis à jour ; ce rechargement couvre le cas où il serait coupé.
     if (adm.dirty && !skipReload) { adm.dirty = false; window.lanceur.boot().then((r) => apply(r, 'login')); }
-    else render();
+    else if (!skipReload) render();
+    adm.dirty = false;
   }
   $('adminIcon').append(icon('settings'));
   $('adminBtn').addEventListener('click', () => (adm.open ? closeAdmin() : openAdmin()));
@@ -692,6 +695,41 @@
     closeAdmin(true);
     apply(await window.lanceur.logout(), 'login');
   });
+  // --- Mises à jour en direct ---
+  // Le serveur signale les changements de menus, de cartes ou de rôle, et le verrouillage du compte.
+  $('lockIcon').append(icon('lock'));
+  window.lanceur.onLive((state) => {
+    if (state.state === 'locked') {
+      closeSite();
+      closeProfile();
+      closeAdmin(true);
+      me = null;
+      showAuth('login', '');
+      $('lock').hidden = false;
+      $('lockOk').focus();
+      return;
+    }
+    if (state.state !== 'in') { closeSite(); closeProfile(); closeAdmin(true); apply(state, 'login'); return; }
+    // Même compte, contenu à jour : on garde le menu ouvert et la recherche en cours.
+    const menuName = info.menus[active] ? info.menus[active].name : null;
+    const keepQuery = query;
+    info = { menus: state.menus, cards: state.cards };
+    me = state.user;
+    paintAccount();
+    buildCatalog();
+    const again = info.menus.findIndex((m) => m.name === menuName);
+    active = again >= 0 ? again : 0;
+    query = keepQuery;
+    $('search').value = keepQuery;
+    if (adm.open) {
+      // L'administration reste ouverte ; si le compte n'est plus développeur, elle se ferme.
+      if (!me.developer) closeAdmin(true);
+      else items.forEach((b) => b.removeAttribute('aria-current'));
+    }
+    if (!adm.open) render();
+  });
+  $('lockOk').addEventListener('click', () => { $('lock').hidden = true; showAuth('login', 'Ce compte est verrouillé par un administrateur.'); });
+
   async function boot() {
     showAuth('wait');
     apply(await window.lanceur.boot(), 'login');
