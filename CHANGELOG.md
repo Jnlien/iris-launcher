@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.1.0-beta.2] - 2026-12-16
+
 ### Ajouté
 - Monitoring dans l'administration : état de la liaison application → API, API → base de données et du flux en direct, temps de réponse, version et durée de fonctionnement du serveur.
 

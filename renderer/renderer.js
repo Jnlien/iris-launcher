@@ -229,7 +229,7 @@
   // --- Administration (réservée au rôle développeur) ---
   const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null, mon: null, monApi: [], monDb: [], monTimer: null };
   // Sections de l'administration : ce sont elles qui remplacent le menu de gauche.
-  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards'], ['monitor', 'Monitoring', 'pulse']];
+  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['monitor', 'Monitoring', 'pulse'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards']];
   const ICON_NAMES = { home: 'Maison', grid: 'Grille', code: 'Code', book: 'Livre', users: 'Personnes', settings: 'Réglages', play: 'Lecture', server: 'Serveur', star: 'Étoile', link: 'Lien' };
 
   async function adminCall(method, pathname, body, okText) {
