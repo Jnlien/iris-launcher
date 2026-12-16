@@ -39,6 +39,24 @@
     svg.append(p);
     return svg;
   }
+  // Icônes des menus : la bibliothèque Lucide (renderer/icons.js), avec repli sur les icônes ci-dessus
+  // pour les anciens noms enregistrés (home, grid…).
+  const LIB = window.IRIS_ICONS || {};
+  const LIB_TAGS = window.IRIS_ICON_TAGS || {};
+  const LIB_NAMES = Object.keys(LIB);
+  function menuIcon(name) {
+    const nodes = LIB[name];
+    if (!nodes) return icon(name);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    nodes.forEach(([tag, attrs]) => {
+      const node = document.createElementNS(SVG, tag);
+      Object.keys(attrs).forEach((k) => node.setAttribute(k, attrs[k]));
+      svg.append(node);
+    });
+    return svg;
+  }
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -68,7 +86,7 @@
   items = info.menus.map((m, i) => {
     const b = el('button', 'item');
     b.type = 'button';
-    b.append(icon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
+    b.append(menuIcon(m.icon), el('span', null, m.name), el('span', 'count', String(m.cardIds.length)));
     b.addEventListener('click', () => { active = i; closeSite(); closeProfile(); closeAdmin(); render(); });
     $('menu').append(b);
     return b;
@@ -230,7 +248,6 @@
   const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null, mon: null, monApi: [], monDb: [], monTimer: null };
   // Sections de l'administration : ce sont elles qui remplacent le menu de gauche.
   const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['monitor', 'Monitoring', 'pulse'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards']];
-  const ICON_NAMES = { home: 'Maison', grid: 'Grille', code: 'Code', book: 'Livre', users: 'Personnes', settings: 'Réglages', play: 'Lecture', server: 'Serveur', star: 'Étoile', link: 'Lien' };
 
   async function adminCall(method, pathname, body, okText) {
     const r = await window.lanceur.admin(method, pathname, body);
@@ -415,18 +432,65 @@
     body.append(el('h2', 'asub', 'Nouveau rôle'), add);
   }
 
+  // Choix visuel de l'icône d'un menu : un bouton montre l'icône actuelle, et ouvre une grille avec recherche.
+  const ICONS_SHOWN = 400;
+  function iconPicker(current) {
+    let value = current;
+    const box = el('div', 'afield');
+    box.append(el('span', null, 'Icône'));
+    const toggle = el('button', 'btn iconToggle');
+    toggle.type = 'button';
+    const panel = el('div', 'iconPanel');
+    panel.hidden = true;
+    const search = input('', 'Rechercher une icône (en anglais : game, server, music, shield…)', 40);
+    search.setAttribute('aria-label', 'Rechercher une icône');
+    const count = el('p', 'anote');
+    const grid = el('div', 'iconGrid');
+    function paintToggle() {
+      toggle.replaceChildren(menuIcon(value), el('span', 'mono', value), el('span', null, panel.hidden ? 'Changer' : 'Fermer'));
+    }
+    function fill() {
+      const q = search.value.trim().toLowerCase();
+      const found = q ? LIB_NAMES.filter((n) => n.includes(q) || (LIB_TAGS[n] || '').includes(q)) : LIB_NAMES;
+      grid.replaceChildren();
+      found.slice(0, ICONS_SHOWN).forEach((n) => {
+        const b = el('button', 'iconBtn');
+        b.type = 'button';
+        b.title = n;
+        b.setAttribute('aria-label', n);
+        if (n === value) b.setAttribute('aria-pressed', 'true');
+        b.append(menuIcon(n));
+        b.addEventListener('click', () => { value = n; panel.hidden = true; paintToggle(); });
+        grid.append(b);
+      });
+      count.textContent = !found.length ? 'Aucune icône ne correspond.'
+        : found.length > ICONS_SHOWN ? found.length + ' icônes : les ' + ICONS_SHOWN + ' premières sont affichées, précisez la recherche pour voir les autres.'
+          : found.length + (found.length > 1 ? ' icônes' : ' icône');
+    }
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      paintToggle();
+      if (!panel.hidden) { fill(); search.focus(); }
+    });
+    search.addEventListener('input', fill);
+    panel.append(search, count, grid);
+    paintToggle();
+    box.append(toggle);
+    return { node: box, panel, get: () => value };
+  }
+
   function menuForm(m, onSave, saveLabel, extra) {
     const row = el('div', 'arow col');
     const grid = el('div', 'agrid');
     const name = input(m.name, 'Nom du menu', 64);
-    const icon = select(adm.icons.map((i) => [i, ICON_NAMES[i] || i]), m.icon || 'link');
-    grid.append(field('Nom', name), field('Icône', icon));
+    const picker = iconPicker(m.icon || 'link');
+    grid.append(field('Nom', name), picker.node);
     const all = check('Affiche aussi les cartes de tous les autres menus', m.all);
     const roles = rolePicker(m.roles || []);
     const btns = el('div', 'abtns');
     (extra || []).forEach((b) => btns.append(b));
-    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: icon.value, all: all.input.checked, roles: roles.get() })));
-    row.append(grid, all.node, roles.node, btns);
+    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, icon: picker.get(), all: all.input.checked, roles: roles.get() })));
+    row.append(grid, picker.panel, all.node, roles.node, btns);
     return row;
   }
   function renderMenus(body) {

@@ -242,3 +242,14 @@ body.adminMode .search{visibility:hidden}
 .spark{display:flex;align-items:flex-end;gap:3px;height:72px;padding-top:4px}
 .spark span{flex:1 1 0;min-width:2px;max-width:14px;border-radius:2px 2px 0 0;background:var(--accent)}
 .spark span.bad{background:#ff7b72;opacity:.55}
+
+/* Choix de l'icône d'un menu */
+.iconToggle{display:flex;align-items:center;gap:10px;height:36px;width:100%;padding:0 12px;font-weight:600}
+.iconToggle svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconToggle .mono{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconPanel{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.iconGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;max-height:268px;overflow-y:auto;padding-right:2px}
+.iconBtn{display:grid;place-items:center;aspect-ratio:1;border:1px solid transparent;border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.iconBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconBtn:hover{border-color:var(--ink)}
+.iconBtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}

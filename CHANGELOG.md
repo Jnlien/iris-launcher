@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Choix visuel de l'icône d'un menu : une grille de plus de 2 000 icônes (bibliothèque Lucide) avec recherche, à la place de la liste de dix noms.
+
 ## [1.1.0-beta.2] - 2026-12-16
 
 ### Ajouté

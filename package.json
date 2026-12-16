@@ -24,7 +24,8 @@
       "renderer/**/*",
       "icons/**/*",
       "images/**/*",
-      "build/icon.png"
+      "build/icon.png",
+      "LICENSE-lucide.txt"
     ],
     "win": {
       "target": "nsis",

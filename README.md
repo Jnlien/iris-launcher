@@ -33,7 +33,7 @@ Tout est défini dans `links.json` : une liste de menus (panneau de gauche), cha
 }
 ```
 
-- **Menu** : `name`, `icon` (`home`, `grid`, `code`, `book`, `users`, `settings`, `play`, `server`, `star` ou `link`) et `cards`. Un menu avec `"all": true` affiche ses propres cartes et celles de tous les autres menus.
+- **Menu** : `name`, `icon` (le nom d'une icône [Lucide](https://lucide.dev/icons), par exemple `server` ou `gamepad-2` ; l'administration propose une grille pour la choisir) et `cards`. Un menu avec `"all": true` affiche ses propres cartes et celles de tous les autres menus.
 - **Carte** : `title` et `url` sont obligatoires ; `description`, `tag`, `image` et `icon` sont facultatifs. Seules les adresses `http://` et `https://` sont acceptées pour `url`.
 - **Image** : déposez un fichier dans `images/` (idéalement en 16:9) et indiquez `"image": "images/nom.png"`, ou donnez une adresse `https://`. Sans image, la carte affiche le logo du site, récupéré automatiquement (service d'icônes de Google, puis `favicon.ico` du site), ou à défaut l'initiale du titre. `"icon": "icons/nom.png"` impose un logo.
 
