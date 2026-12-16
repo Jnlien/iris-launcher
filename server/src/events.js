@@ -52,6 +52,8 @@ function createHub() {
         clients.delete(client);
       }
     },
+    // Comptes dont au moins une application est ouverte en ce moment.
+    onlineIds() { return new Set([...clients].map((c) => c.userId)); },
     count() { return clients.size; }
   };
 }

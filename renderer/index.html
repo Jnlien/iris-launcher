@@ -43,7 +43,7 @@
   </div>
   <nav id="menu" aria-label="Menus"></nav>
   <div id="adminEntry" hidden>
-    <button class="item" id="adminBtn" type="button"><span id="adminIcon" aria-hidden="true"></span><span>Administration</span></button>
+    <button class="item" id="adminBtn" type="button"><span id="adminIcon" aria-hidden="true"></span><span id="adminLabel">Administration</span></button>
   </div>
   <div id="status">
     <span id="version"></span>
@@ -67,10 +67,8 @@
   </div>
   <div id="admin" hidden>
     <div class="profHead">
-      <button class="btn" id="aClose" type="button">← Cartes</button>
-      <h1>Administration</h1>
+      <h1 id="adminTitle">Tableau de bord</h1>
     </div>
-    <div id="adminTabs" role="tablist" aria-label="Sections de l'administration"></div>
     <p class="formMsg" id="adminMsg" role="status"></p>
     <div id="adminBody"></div>
   </div>

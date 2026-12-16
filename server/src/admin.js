@@ -80,7 +80,13 @@ function createAdminRouter(store, hub) {
   // --- Comptes ---
   router.get('/users', async (_req, res) => {
     const users = await store.listUsers();
-    res.json({ users: users.map((u) => ({ id: u.id, username: u.username, email: u.email, role: u.role, disabled: !!u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt })) });
+    const online = hub.onlineIds();
+    res.json({
+      users: users.map((u) => ({
+        id: u.id, username: u.username, email: u.email, role: u.role, disabled: !!u.disabled,
+        createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, online: online.has(u.id)
+      }))
+    });
   });
   router.patch('/users/:id', async (req, res) => {
     const target = await store.getUserById(idOf(req));

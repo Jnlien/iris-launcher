@@ -24,6 +24,9 @@
     chevron: 'M6 9l6 6 6-6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
+    shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+    layout: 'M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z',
+    cards: 'M4 5h16v11H4zM8 20h8',
     check: 'M5 12l5 5 9-10'
   };
   function icon(name) {
@@ -223,8 +226,9 @@
   });
 
   // --- Administration (réservée au rôle développeur) ---
-  const adm = { tab: 'users', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null };
-  const TABS = [['users', 'Comptes'], ['roles', 'Rôles'], ['menus', 'Menus'], ['cards', 'Cartes']];
+  const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], menuId: null, open: false, dirty: false, editing: null };
+  // Sections de l'administration : ce sont elles qui remplacent le menu de gauche.
+  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards']];
   const ICON_NAMES = { home: 'Maison', grid: 'Grille', code: 'Code', book: 'Livre', users: 'Personnes', settings: 'Réglages', play: 'Lecture', server: 'Serveur', star: 'Étoile', link: 'Lien' };
 
   async function adminCall(method, pathname, body, okText) {
@@ -350,7 +354,9 @@
     adm.users.forEach((u) => {
       const row = el('div', 'arow');
       const who = el('div', 'grow');
-      who.append(el('strong', null, u.username), document.createElement('br'), el('span', 'meta', u.email));
+      const dot = el('span', 'dot' + (u.online ? ' on' : ''));
+      dot.title = u.online ? 'En ligne' : 'Hors ligne';
+      who.append(dot, el('strong', null, u.username), document.createElement('br'), el('span', 'meta', u.email + ' · dernière connexion ' + ago(u.lastLoginAt)));
       const role = select(roleOptions, u.role);
       role.setAttribute('aria-label', 'Rôle de ' + u.username);
       const off = check('Verrouillé', u.disabled);
@@ -460,51 +466,148 @@
         (data) => mutate('POST', '/admin/cards', data, 'Carte ajoutée.'), 'Ajouter la carte'));
   }
 
-  function renderAdmin() {
-    const tabs = $('adminTabs');
-    tabs.replaceChildren();
-    TABS.forEach(([key, label]) => {
-      const t = el('button', 'tab', label);
-      t.type = 'button';
-      t.setAttribute('role', 'tab');
-      t.setAttribute('aria-selected', String(adm.tab === key));
-      t.addEventListener('click', () => { adm.tab = key; adm.editing = null; say('adminMsg', ''); renderAdmin(); });
-      tabs.append(t);
+  function goSection(key) {
+    adm.tab = key;
+    adm.editing = null;
+    say('adminMsg', '');
+    $('admin').scrollTop = 0;
+    renderAdmin();
+  }
+  // Le panneau de gauche en mode administration.
+  function buildAdminNav() {
+    const nav = $('menu');
+    nav.replaceChildren(el('div', 'navLabel', 'ADMINISTRATION'));
+    SECTIONS.forEach(([key, label, ic]) => {
+      const b = el('button', 'item');
+      b.type = 'button';
+      b.append(icon(ic), el('span', null, label));
+      if (adm.tab === key) b.setAttribute('aria-current', 'page');
+      b.addEventListener('click', () => goSection(key));
+      nav.append(b);
     });
+  }
+
+  function ago(value) {
+    if (!value) return 'jamais';
+    const min = Math.round((Date.now() - new Date(value).getTime()) / 60000);
+    if (!Number.isFinite(min)) return '';
+    if (min < 1) return "à l'instant";
+    if (min < 60) return 'il y a ' + min + ' min';
+    if (min < 1440) return 'il y a ' + Math.round(min / 60) + ' h';
+    return 'il y a ' + Math.round(min / 1440) + ' j';
+  }
+  function dashPanel(title, rows, emptyText) {
+    const panel = el('div', 'panel');
+    panel.append(el('h2', null, title));
+    if (!rows.length) { panel.append(el('p', 'anote', emptyText)); return panel; }
+    const list = el('div', 'dashList');
+    rows.forEach(([who, when]) => {
+      const row = el('div', 'dashRow');
+      row.append(el('span', 'who', who), el('span', 'when', when));
+      list.append(row);
+    });
+    panel.append(list);
+    return panel;
+  }
+  function renderDashboard(body) {
+    const users = adm.users;
+    const known = users.some((u) => typeof u.online === 'boolean');
+    const cards = adm.menus.reduce((n, m) => n + m.cards.length, 0);
+    const tiles = el('div', 'tiles');
+    [
+      [users.length, 'Comptes', 'users', ''],
+      [known ? users.filter((u) => u.online).length : '—', 'En ligne maintenant', 'users', 'live'],
+      [users.filter((u) => u.disabled).length, 'Verrouillés', 'users', users.some((u) => u.disabled) ? 'warn' : ''],
+      [adm.roles.length, 'Rôles', 'roles', ''],
+      [adm.menus.length, 'Menus', 'menus', ''],
+      [cards, 'Cartes', 'cards', '']
+    ].forEach(([num, label, target, cls]) => {
+      const t = el('button', 'tile' + (cls ? ' ' + cls : ''));
+      t.type = 'button';
+      t.append(el('span', 'num', String(num)), el('span', 'lab', label));
+      t.addEventListener('click', () => goSection(target));
+      tiles.append(t);
+    });
+    body.append(tiles);
+
+    const byDate = (key) => users.filter((u) => u[key]).sort((a, b) => new Date(b[key]) - new Date(a[key])).slice(0, 6);
+    const cols = el('div', 'dashCols');
+    cols.append(
+      dashPanel('Derniers inscrits', byDate('createdAt').map((u) => [u.username, ago(u.createdAt)]), 'Aucun compte pour l\'instant.'),
+      dashPanel('Dernières connexions', byDate('lastLoginAt').map((u) => [u.username, ago(u.lastLoginAt)]), 'Aucune connexion enregistrée.')
+    );
+    body.append(cols);
+
+    const roles = el('div', 'panel');
+    roles.append(el('h2', null, 'Comptes par rôle'));
+    const bars = el('div', 'bars');
+    const max = Math.max(1, ...adm.roles.map((r) => r.users));
+    adm.roles.forEach((r) => {
+      const row = el('div', 'barRow');
+      const track = el('div', 'track');
+      const fill = el('div', 'fill');
+      fill.style.width = Math.round((r.users / max) * 100) + '%';
+      track.append(fill);
+      row.append(el('span', null, r.name), track, el('span', 'n', String(r.users)));
+      bars.append(row);
+    });
+    roles.append(bars);
+    body.append(roles);
+  }
+
+  function renderAdmin() {
+    const section = SECTIONS.find((x) => x[0] === adm.tab) || SECTIONS[0];
+    $('adminTitle').textContent = section[1];
+    buildAdminNav();
     const body = $('adminBody');
     const top = $('admin').scrollTop;
     body.replaceChildren();
-    ({ users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards })[adm.tab](body);
+    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards })[adm.tab](body);
     $('admin').scrollTop = top;
   }
+  // Remet le menu de gauche de l'application, en gardant le menu qui était ouvert et la recherche.
+  function refreshCatalog() {
+    const menuName = info.menus[active] ? info.menus[active].name : null;
+    const keepQuery = query;
+    buildCatalog();
+    const again = info.menus.findIndex((m) => m.name === menuName);
+    active = again >= 0 ? again : 0;
+    query = keepQuery;
+    $('search').value = keepQuery;
+  }
+  // Entrer dans l'administration : le panneau de gauche change de contenu.
   function openAdmin() {
     closeSite();
     closeProfile();
     adm.open = true;
+    adm.tab = 'dashboard';
     adm.editing = null;
+    document.body.classList.add('adminMode');
     $('scroll').hidden = true;
     $('admin').hidden = false;
-    $('adminBtn').setAttribute('aria-current', 'page');
-    items.forEach((b) => b.removeAttribute('aria-current'));
+    $('adminLabel').textContent = "Retour à l'application";
+    $('adminIcon').replaceChildren(icon('back'));
     say('adminMsg', '');
+    $('adminTitle').textContent = 'Tableau de bord';
+    buildAdminNav();
     $('adminBody').replaceChildren(el('p', 'anote', 'Chargement…'));
     loadAdmin();
   }
-  // En quittant l'administration après une modification, les menus et cartes sont rechargés.
-  function closeAdmin(skipReload) {
+  // Quitter l'administration : le menu de l'application revient, déjà à jour.
+  function closeAdmin(skipRender) {
     if (!adm.open) return;
     adm.open = false;
-    $('admin').hidden = true;
-    $('adminBtn').removeAttribute('aria-current');
-    $('scroll').hidden = false;
-    // Le flux en direct a normalement déjà tout mis à jour ; ce rechargement couvre le cas où il serait coupé.
-    if (adm.dirty && !skipReload) { adm.dirty = false; window.lanceur.boot().then((r) => apply(r, 'login')); }
-    else if (!skipReload) render();
     adm.dirty = false;
+    document.body.classList.remove('adminMode');
+    $('admin').hidden = true;
+    $('adminLabel').textContent = 'Administration';
+    $('adminIcon').replaceChildren(icon('settings'));
+    $('scroll').hidden = false;
+    refreshCatalog();
+    if (!skipRender) render();
   }
   $('adminIcon').append(icon('settings'));
   $('adminBtn').addEventListener('click', () => (adm.open ? closeAdmin() : openAdmin()));
-  $('aClose').addEventListener('click', () => closeAdmin());
 
   // --- Compte ---
   let me = null;          // compte connecté
@@ -711,22 +814,17 @@
     }
     if (state.state !== 'in') { closeSite(); closeProfile(); closeAdmin(true); apply(state, 'login'); return; }
     // Même compte, contenu à jour : on garde le menu ouvert et la recherche en cours.
-    const menuName = info.menus[active] ? info.menus[active].name : null;
-    const keepQuery = query;
     info = { menus: state.menus, cards: state.cards };
     me = state.user;
     paintAccount();
-    buildCatalog();
-    const again = info.menus.findIndex((m) => m.name === menuName);
-    active = again >= 0 ? again : 0;
-    query = keepQuery;
-    $('search').value = keepQuery;
     if (adm.open) {
-      // L'administration reste ouverte ; si le compte n'est plus développeur, elle se ferme.
-      if (!me.developer) closeAdmin(true);
-      else items.forEach((b) => b.removeAttribute('aria-current'));
+      // En administration, le panneau de gauche reste celui de l'administration ; ses données sont relues.
+      if (me.developer) loadAdmin();
+      else closeAdmin();
+      return;
     }
-    if (!adm.open) render();
+    refreshCatalog();
+    render();
   });
   $('lockOk').addEventListener('click', () => { $('lock').hidden = true; showAuth('login', 'Ce compte est verrouillé par un administrateur.'); });
 

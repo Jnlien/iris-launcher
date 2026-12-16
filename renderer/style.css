@@ -177,3 +177,27 @@ p.hint{margin:0}
 #lockBox p{margin:0;line-height:1.5}
 #lockIcon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#3a1717;color:#ff9c94}
 #lockIcon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Mode administration : le panneau de gauche devient le menu de l'administration. */
+body.adminMode .search{visibility:hidden}
+.navLabel{padding:4px 12px 8px;font-size:.68rem;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left;cursor:pointer;transition:border-color .12s,transform .12s}
+.tile:hover{border-color:#4a4a57;transform:translateY(-2px)}
+.tile .num{font:700 2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.tile .lab{color:var(--muted);font-size:.82rem;font-weight:600}
+.tile.live .num{color:#8fe0a8}
+.tile.warn .num{color:#ff9c94}
+.dashCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.dashList{display:flex;flex-direction:column;gap:2px}
+.dashRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.dashRow:first-child{border-top:0}
+.dashRow .who{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dashRow .when{flex:none;color:var(--muted);font-size:.8rem}
+.bars{display:flex;flex-direction:column;gap:10px}
+.barRow{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;align-items:center;gap:10px;font-size:.85rem}
+.barRow .track{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.barRow .fill{height:100%;border-radius:4px;background:var(--accent)}
+.barRow .n{font-variant-numeric:tabular-nums;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3a3a45;margin-right:8px}
+.dot.on{background:#5fd08a}

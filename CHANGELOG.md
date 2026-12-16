@@ -6,6 +6,13 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- L'administration devient une page à part : le panneau de gauche affiche son propre menu (Tableau de bord, Comptes, Rôles, Menus, Cartes) et un bouton de retour à l'application.
+
+### Ajouté
+- Tableau de bord de l'administration : nombre de comptes, comptes en ligne, comptes verrouillés, rôles, menus, cartes, derniers inscrits, dernières connexions et répartition par rôle.
+- Indicateur « en ligne » et dernière connexion dans la liste des comptes.
+
 ## [1.0.0-beta.9] - 2026-12-16
 
 ### Ajouté
