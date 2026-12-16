@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.0.0-beta.10] - 2026-12-16
+
 ### Retiré
 - Le dossier `server/` : l'API a maintenant son propre dépôt, `iris-launcher-api`.
 
