@@ -6,7 +6,7 @@ L'application ne parle jamais directement à MariaDB : le mot de passe de la bas
 
 ## Installation
 
-Il faut Node.js 22.9 ou plus récent et une base MariaDB.
+Il faut Node.js 20.12 ou plus récent et une base MariaDB.
 
 1. Créez la base et son utilisateur (dans MariaDB, en remplaçant le mot de passe) :
 
@@ -32,7 +32,16 @@ Les tables sont créées au premier démarrage (voir `schema.sql`).
 npm run import-links
 ```
 
-Cette commande remplace tous les menus et cartes de la base par ceux du fichier `links.json` à la racine du dépôt. Relancez-la après chaque modification du fichier ; les applications voient le changement à leur prochain lancement, sans nouvelle version.
+Cette commande remplace tous les menus et cartes de la base par ceux du fichier `links.json`. L'API fait la même chose toute seule à chaque démarrage (`IMPORT_LINKS=0` dans `.env` pour l'en empêcher) : `links.json` reste la source, et une modification faite directement dans les tables `menus` et `cards` serait écrasée au redémarrage suivant. Les applications voient le changement à leur prochain lancement, sans nouvelle version.
+
+## Installation sur un serveur Node.js Pterodactyl
+
+1. Envoyez à la racine du serveur le contenu de ce dossier `server/` (sans `node_modules`) et le fichier `links.json` du dépôt.
+2. Créez une base dans l'onglet « Bases de données » du panel.
+3. Copiez `.env.example` en `.env` et renseignez `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` et `DB_NAME` avec les valeurs affichées par le panel. Laissez `PORT` commenté : l'API écoute sur le port attribué au serveur.
+4. Réglez le fichier de démarrage sur `src/index.js`, puis démarrez.
+
+Sans terminal, tout passe par les fichiers et un redémarrage : modifiez `links.json` pour changer les cartes, et `ADMIN_USERS` dans `.env` pour nommer un administrateur.
 
 ## HTTPS
 
@@ -55,7 +64,7 @@ Indiquez ensuite l'adresse dans `app.config.json`, à la racine du dépôt (`"ap
 
 ## Rôles
 
-Chaque nouveau compte a le rôle `membre`. Pour le changer :
+Chaque nouveau compte a le rôle `membre`. Pour nommer un administrateur sans terminal, ajoutez son pseudo à `ADMIN_USERS` dans `.env` une fois le compte créé, puis redémarrez l'API. Avec un terminal :
 
 ```
 npm run set-role -- julien admin

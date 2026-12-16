@@ -5,12 +5,12 @@
   "description": "API de comptes et de cartes pour Iris Launcher (MariaDB).",
   "main": "src/index.js",
   "engines": {
-    "node": ">=22.9"
+    "node": ">=20.12"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/index.js",
-    "import-links": "node --env-file-if-exists=.env scripts/import-links.js",
-    "set-role": "node --env-file-if-exists=.env scripts/set-role.js"
+    "start": "node src/index.js",
+    "import-links": "node scripts/import-links.js",
+    "set-role": "node scripts/set-role.js"
   },
   "dependencies": {
     "express": "^5.3.0",

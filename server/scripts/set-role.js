@@ -1,4 +1,8 @@
 // Change le rôle d'un compte. Usage : npm run set-role -- <pseudo> <rôle>
+const fs = require('fs');
+const path = require('path');
+const envFile = path.join(__dirname, '..', '.env');
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 const { createStore } = require('../src/store');
 
 (async () => {

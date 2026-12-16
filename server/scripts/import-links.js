@@ -4,10 +4,12 @@
 const fs = require('fs');
 const path = require('path');
 const { createStore } = require('../src/store');
-const { menusFromLinks } = require('../src/catalog');
+const { menusFromLinks, findLinksFile } = require('../src/catalog');
+const envFile = path.join(__dirname, '..', '.env');
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 (async () => {
-  const file = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'links.json'));
+  const file = path.resolve(process.argv[2] || findLinksFile(process.env) || 'links.json');
   const menus = menusFromLinks(JSON.parse(fs.readFileSync(file, 'utf8')));
   const store = createStore(process.env);
   await store.init();

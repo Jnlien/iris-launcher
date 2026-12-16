@@ -64,4 +64,16 @@ function catalogFor(menus, userRole) {
     }));
 }
 
-module.exports = { menusFromLinks, catalogFor, allowed };
+// Cherche le links.json à importer : LINKS_FILE, puis à côté de package.json, puis à la racine du dépôt.
+function findLinksFile(env) {
+  const fs = require('fs');
+  const path = require('path');
+  const candidates = [
+    env.LINKS_FILE,
+    path.join(__dirname, '..', 'links.json'),
+    path.join(__dirname, '..', '..', 'links.json')
+  ].filter(Boolean);
+  return candidates.find((file) => fs.existsSync(file)) || null;
+}
+
+module.exports = { menusFromLinks, catalogFor, allowed, findLinksFile };
