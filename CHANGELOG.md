@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.0.0-beta.8] - 2026-12-16
+
 ### Ajouté
 - Administration dans l'application, réservée au rôle Développeur : comptes (rôle, désactivation), rôles (création, renommage, suppression), menus du panneau de gauche et cartes.
 
