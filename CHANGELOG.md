@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- Administration, sections Rôles, Menus et Cartes refaites pour les grands volumes : recherche, lignes compactes, une seule fiche dépliée à la fois (« Modifier »), création par un bouton « Nouveau… ». Cartes : filtre par menu ou tous les menus, filtre par accès, affichage par tranches de 60. Le nombre de cartes d'un menu mène à ses cartes. Les confirmations s'affichent en bas de page et s'effacent seules.
+
 ## [1.2.0-beta.4] - 2026-12-17
 
 ### Modifié
