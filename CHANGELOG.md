@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- Administration, section Comptes refaite : recherche par pseudo, e-mail ou adresse IP, filtres par rôle et par état, lignes compactes avec dernière activité et dernière adresse IP. « Détails » ouvre la fiche du compte : inscription et son adresse IP, dernière connexion, dernière activité, version de l'application, sessions ouvertes, adresses IP vues, autres comptes sur ces adresses, achats, activité récente, et le bouton « Fermer ses sessions ». Demande l'API 1.4.0.
+
 ## [1.2.0-beta.6] - 2026-12-17
 
 ### Ajouté

@@ -543,42 +543,6 @@
     paintAvatar(node, u.username, safeAvatar(u.avatar));
     return node;
   }
-  function renderUsers(body) {
-    body.append(el('p', 'anote', 'Changez le rôle d\'un compte ou verrouillez-le. Un compte verrouillé est bloqué immédiatement, même si l\'application est ouverte, et ne peut plus se connecter. Premium et Premium+ accordés ici durent 30 jours, comme un achat.'));
-    const roleOptions = adm.roles.map((r) => [r.slug, r.name]);
-    adm.users.forEach((u) => {
-      const row = el('div', 'arow');
-      const who = el('div', 'grow');
-      // L'état de connexion est une barre au bord gauche de la ligne, devant la photo.
-      row.classList.add(u.online ? 'online' : 'offline');
-      row.title = u.online ? u.username + ' est en ligne' : u.username + ' est hors ligne';
-      who.append(el('strong', null, u.username), document.createElement('br'),
-        el('span', 'meta', (u.online ? 'En ligne' : 'Hors ligne') + ' · ' + u.email + ' · dernière connexion ' + ago(u.lastLoginAt) +
-          (u.roleExpiresAt ? ' · rôle jusqu\'au ' + dateFr(u.roleExpiresAt) : '')));
-      const role = select(roleOptions, u.role);
-      role.setAttribute('aria-label', 'Rôle de ' + u.username);
-      const off = check('Verrouillé', u.disabled);
-      row.append(userAvatar(u, 'mid'), who);
-      if (u.protected) {
-        // Compte défini dans le .env du serveur : affiché, mais non modifiable.
-        role.disabled = true;
-        off.input.disabled = true;
-        off.node.classList.add('disabledCheck');
-        const badge = el('span', 'badge', 'Protégé (.env)');
-        badge.title = 'Ce compte est défini dans le fichier .env du serveur et ne peut pas être modifié ici.';
-        row.classList.add('protected');
-        row.append(badge);
-      } else {
-        const send = () => mutate('PATCH', '/admin/users/' + u.id, { role: role.value, disabled: off.input.checked }, 'Compte ' + u.username + ' mis à jour.')
-          .then((ok) => { if (!ok) { role.value = u.role; off.input.checked = u.disabled; } });
-        role.addEventListener('change', send);
-        off.input.addEventListener('change', send);
-      }
-      row.append(role, off.node);
-      body.append(row);
-    });
-  }
-
   // --- Listes de l'administration (Rôles, Menus, Cartes) ---
   // Une barre de recherche et de filtres, des lignes compactes, et une seule fiche ouverte à la fois :
   // « Modifier » déplie la ligne, « Nouveau » ouvre la fiche vide en haut de la liste.
@@ -1112,6 +1076,177 @@
     const wanted = adm.open && adm.tab === 'logs';
     if (wanted && !adm.logs.timer) { loadLogs('reset'); adm.logs.timer = setInterval(() => loadLogs('newer'), 10000); }
     if (!wanted && adm.logs.timer) { clearInterval(adm.logs.timer); adm.logs.timer = null; adm.logs.rows = null; }
+  }
+
+  // --- Comptes : liste compacte avec recherche et filtres ; « Détails » ouvre la fiche complète d'un compte ---
+  adm.fu = { q: '', role: 'all', state: 'all' };
+  adm.detail = null; // { id, data } : fiche chargée (adresses IP, comptes liés, activité, achats)
+  const dash = (v) => (v ? String(v) : '—');
+  function seenText(u) {
+    if (u.online) return 'En ligne';
+    const at = u.lastSeenAt || u.lastLoginAt;
+    return at ? 'Vu ' + ago(at) : 'Jamais connecté';
+  }
+  function fact(label, value, mono) {
+    const f = el('div', 'fact');
+    f.append(el('span', 'meta', label), el(mono ? 'span' : 'strong', mono ? 'mono' : null, value));
+    return f;
+  }
+  // Bouton à confirmer : le premier clic l'arme, le second agit.
+  function armBtn(label, confirmLabel, onConfirm) {
+    const b = abtn(label, 'danger', () => {
+      if (b.dataset.armed) { onConfirm(); return; }
+      b.dataset.armed = '1';
+      b.textContent = confirmLabel;
+      setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 4000);
+    });
+    return b;
+  }
+  async function loadDetail(id, redraw) {
+    const r = await window.lanceur.admin('GET', '/admin/users/' + id);
+    if (adm.editing !== 'user:' + id) return;
+    if (r.expired) { closeAdmin(true); apply(r, 'login'); return; }
+    adm.detail = { id, data: r.ok && r.data && Array.isArray(r.data.logs) ? r.data : null,
+      error: r.ok ? '' : "La fiche détaillée demande l'API 1.4.0 ou plus récente." };
+    redraw();
+  }
+  function userSheet(u, redraw) {
+    const sheet = el('div', 'arow col open userSheet');
+    const head = el('div', 'sheetHead');
+    const who = el('div', 'grow');
+    who.append(el('strong', 'sheetName', u.username), document.createElement('br'), el('span', 'meta', u.email));
+    head.append(userAvatar(u, 'mid'), who, el('span', 'badge' + (u.online ? ' live' : ''), seenText(u)), abtn('Fermer', null, closeEdit));
+    const facts = el('div', 'facts');
+    facts.append(
+      fact('Inscription', new Date(u.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })),
+      fact("Adresse IP à l'inscription", dash(u.createdIp), true),
+      fact('Dernière connexion', u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('fr-FR') : 'jamais'),
+      fact('Dernière activité', u.lastSeenAt ? new Date(u.lastSeenAt).toLocaleString('fr-FR') : '—'),
+      fact('Dernière adresse IP', dash(u.lastIp), true),
+      fact("Version de l'application", dash(u.appVersion), true),
+      fact('Sessions ouvertes', u.sessions === undefined ? '—' : String(u.sessions)),
+      fact('Fin du rôle', u.roleExpiresAt ? dateFr(u.roleExpiresAt) : 'sans date de fin')
+    );
+    // Actions : rôle, verrouillage, fermeture des sessions.
+    const acts = el('div', 'sheetActs');
+    const role = select(adm.roles.map((r) => [r.slug, r.name]), u.role);
+    role.setAttribute('aria-label', 'Rôle de ' + u.username);
+    const off = check('Verrouillé', u.disabled);
+    acts.append(field('Rôle', role), off.node);
+    if (u.protected) {
+      role.disabled = true;
+      off.input.disabled = true;
+      off.node.classList.add('disabledCheck');
+      acts.append(el('span', 'anote', 'Compte défini dans le fichier .env du serveur : il ne peut pas être modifié ici.'));
+    } else {
+      const send = () => { adm.detail = null; return mutate('PATCH', '/admin/users/' + u.id, { role: role.value, disabled: off.input.checked }, 'Compte ' + u.username + ' mis à jour.')
+        .then((ok) => { if (!ok) { role.value = u.role; off.input.checked = u.disabled; } }); };
+      role.addEventListener('change', send);
+      off.input.addEventListener('change', send);
+      const kick = armBtn('Fermer ses sessions', 'Confirmer : il devra se reconnecter', () => { adm.detail = null; mutate('POST', '/admin/users/' + u.id + '/logout', {}, 'Sessions de ' + u.username + ' fermées.'); });
+      kick.title = 'Déconnecte ce compte de tous ses appareils';
+      acts.append(kick);
+    }
+    sheet.append(head, facts, acts);
+
+    const d = adm.detail && adm.detail.id === u.id ? adm.detail : null;
+    if (!d) { sheet.append(el('p', 'anote', 'Chargement de la fiche…')); loadDetail(u.id, redraw); return sheet; }
+    if (!d.data) { sheet.append(el('p', 'anote', d.error)); return sheet; }
+    const cols = el('div', 'sheetCols');
+    // Adresses IP vues dans le journal
+    const ipBox = el('div', 'sheetBox');
+    ipBox.append(el('h3', null, 'Adresses IP vues'));
+    if (!d.data.ips.length) ipBox.append(el('p', 'anote', 'Aucune adresse dans le journal pour ce compte.'));
+    d.data.ips.forEach((i) => {
+      const line = el('div', 'dashRow');
+      line.append(el('span', 'mono', i.ip), el('span', 'when', i.count + (i.count > 1 ? ' lignes' : ' ligne') + ', ' + ago(i.lastAt)));
+      ipBox.append(line);
+    });
+    // Autres comptes vus sur les mêmes adresses
+    const sameBox = el('div', 'sheetBox');
+    sameBox.append(el('h3', null, 'Autres comptes sur ces adresses'));
+    if (!d.data.shared.length) sameBox.append(el('p', 'anote', 'Aucun autre compte vu sur ces adresses.'));
+    const chips = el('div', 'chips');
+    d.data.shared.forEach((x) => {
+      const b = abtn(x.username + (x.disabled ? ' (verrouillé)' : ''), 'ghost', () => { adm.fu = { q: '', role: 'all', state: 'all' }; adm.detail = null; adm.editing = 'user:' + x.id; renderAdmin(); });
+      b.title = 'Ouvrir la fiche de ' + x.username + ' (' + roleName(x.role) + ')';
+      chips.append(b);
+    });
+    if (d.data.shared.length) sameBox.append(chips, el('p', 'anote', 'Une adresse partagée ne prouve pas que ce soit la même personne : foyer, bureau ou réseau mobile commun.'));
+    // Achats
+    const payBox = el('div', 'sheetBox');
+    payBox.append(el('h3', null, 'Achats'));
+    if (!d.data.payments.length) payBox.append(el('p', 'anote', 'Aucun achat.'));
+    d.data.payments.forEach((p) => {
+      const line = el('div', 'dashRow');
+      const left = el('span', 'who');
+      left.append(el('span', null, (p.offer === 'premium-plus' ? 'Premium+' : 'Premium') + ', ' + money(p.amount, p.currency)));
+      line.append(left, el('span', 'badge pay-' + p.status, PAY_STATUS[p.status] || p.status), el('span', 'when', new Date(p.createdAt).toLocaleDateString('fr-FR')));
+      payBox.append(line);
+    });
+    cols.append(ipBox, sameBox, payBox);
+    // Activité récente
+    const actBox = el('div', 'sheetBox');
+    const actHead = el('div', 'sheetHead');
+    const all = abtn('Voir tout dans le journal', 'ghost', () => { adm.logs.q = u.username; adm.logs.category = ''; goSection('logs'); });
+    actHead.append(el('h3', 'grow', 'Activité récente'), all);
+    actBox.append(actHead);
+    if (!d.data.logs.length) actBox.append(el('p', 'anote', 'Aucune ligne dans le journal pour ce compte.'));
+    const lines = el('div', 'alist');
+    d.data.logs.forEach((l) => {
+      const row = el('div', 'arow slim logRow cat-' + l.category);
+      // Une action faite par un administrateur sur ce compte porte le nom de celui qui l'a faite.
+      const by = l.username && l.username !== u.username ? ' (par ' + l.username + ')' : '';
+      const detail = el('span', 'grow logDetail', (l.detail || l.action) + by);
+      row.append(el('span', 'mono logWhen', logWhen(l.at)), el('span', 'badge logCat', LOG_CATS[l.category] || l.category), detail);
+      if (l.ip) row.append(el('span', 'mono logIp', l.ip));
+      lines.append(row);
+    });
+    actBox.append(lines);
+    sheet.append(cols, actBox);
+    return sheet;
+  }
+  function renderUsers(body) {
+    const st = adm.fu;
+    const t = tools(st, 'Rechercher un compte : pseudo, e-mail, adresse IP', draw);
+    const role = select([['all', 'Tous les rôles'], ...adm.roles.map((r) => [r.slug, r.name])], st.role);
+    role.setAttribute('aria-label', 'Rôle');
+    role.addEventListener('change', () => { st.role = role.value; draw(); });
+    const state = select([['all', 'Tous les états'], ['online', 'En ligne'], ['locked', 'Verrouillés'], ['never', 'Jamais connectés']], st.state);
+    state.setAttribute('aria-label', 'État');
+    state.addEventListener('change', () => { st.state = state.value; draw(); });
+    t.bar.append(role, state, t.count);
+    const list = el('div', 'alist');
+    body.append(t.bar, list, el('p', 'anote', 'Un compte verrouillé est bloqué immédiatement, même si l\'application est ouverte, et ne peut plus se connecter. Premium et Premium+ accordés ici durent 30 jours, comme un achat. Les adresses IP et la dernière activité sont enregistrées depuis l\'API 1.4.0.'));
+    function draw() {
+      list.replaceChildren();
+      if (st.role !== 'all' && !adm.roles.some((r) => r.slug === st.role)) { st.role = 'all'; role.value = 'all'; }
+      const rows = adm.users.filter((u) => (st.role === 'all' || u.role === st.role) &&
+        (st.state === 'all' || (st.state === 'online' && u.online) || (st.state === 'locked' && u.disabled) || (st.state === 'never' && !u.lastLoginAt)) &&
+        matches(st.q, u.username, u.email, u.lastIp, u.createdIp));
+      // Une fiche ouverte reste affichée même si le filtre ne retient plus son compte.
+      const open = adm.users.find((u) => adm.editing === 'user:' + u.id);
+      if (open && !rows.includes(open)) rows.unshift(open);
+      t.count.textContent = countText(rows.length, adm.users.length, 'compte', 'comptes');
+      rows.forEach((u) => {
+        if (adm.editing === 'user:' + u.id) { list.append(userSheet(u, draw)); return; }
+        const row = el('div', 'arow slim ' + (u.online ? 'online' : 'offline'));
+        if (u.protected) row.classList.add('protected');
+        const who = el('div', 'grow aname');
+        who.append(userAvatar(u, 'tiny'), el('strong', null, u.username), el('span', 'badge', roleName(u.role)));
+        if (u.disabled) who.append(el('span', 'badge pay-failed', 'Verrouillé'));
+        if (u.protected) who.append(el('span', 'badge', 'Protégé (.env)'));
+        const marks = el('div', 'amarks');
+        marks.append(el('span', 'meta', seenText(u)));
+        if (u.lastIp) marks.append(el('span', 'mono', u.lastIp));
+        const btns = el('div', 'abtns');
+        btns.append(abtn('Détails', null, () => { adm.detail = null; toggleEdit('user:' + u.id); }));
+        row.append(who, marks, btns);
+        list.append(row);
+      });
+      if (!rows.length) nothing(list, st.q, 'Aucun compte ne correspond à ces filtres.');
+    }
+    draw();
   }
 
   // --- Monitoring ---
