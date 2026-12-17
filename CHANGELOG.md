@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.2.0-beta.4] - 2026-12-17
+
 ### Modifié
 - Boutons de la fenêtre (réduire, agrandir, fermer) dessinés par l'application, posés sur le fond au lieu du bloc sombre de Windows ; « fermer » passe au rouge au survol.
 
