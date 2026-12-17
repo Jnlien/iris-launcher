@@ -322,6 +322,13 @@ body:not(.locked) #auth{display:none}
 #authWait{margin:0;color:var(--muted)}
 #offline{display:flex;flex-direction:column;gap:14px}
 
+/* --- Boutons de la fenêtre : dessinés par la page, posés sur le fond, au-dessus de tout --- */
+#winCtl{position:fixed;top:14px;right:14px;z-index:20;display:flex;gap:4px;-webkit-app-region:no-drag}
+#winCtl button{width:40px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--r-ctl);background:none;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+#winCtl svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+#winCtl button:hover{background:var(--raise);color:var(--ink)}
+#winCtl #winClose:hover{background:#e5484d;color:#fff}
+
 /* --- Interrupteur (réglages) --- */
 .switchRow{position:relative;display:flex;align-items:center;gap:14px;padding-top:16px;border-top:1px solid var(--line);cursor:pointer}
 .switchText{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}

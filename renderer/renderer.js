@@ -1215,6 +1215,20 @@
   // L'état vient du processus principal : il vérifie au lancement, toutes les 5 minutes et sur demande.
   // Une mise à jour disponible s'annonce par un bouton dans la barre du haut ;
   // la vérification manuelle et l'état détaillé sont dans la page « Mon profil ».
+  // --- Boutons de la fenêtre (réduire, agrandir ou restaurer, fermer) ---
+  function paintWin(st) {
+    const max = !!(st && st.maximized);
+    // Fenêtre agrandie : deux carrés décalés, comme le bouton « Restaurer » de Windows.
+    $('winMaxIcon').setAttribute('d', max ? 'M2.5 4.5h5v5h-5zM4.5 4.5v-2h5v5h-2' : 'M2.5 2.5h7v7h-7z');
+    $('winMax').title = max ? 'Restaurer' : 'Agrandir';
+    $('winMax').setAttribute('aria-label', $('winMax').title);
+  }
+  $('winMin').addEventListener('click', () => window.lanceur.winMinimize());
+  $('winMax').addEventListener('click', () => window.lanceur.winToggleMax());
+  $('winClose').addEventListener('click', () => window.lanceur.winClose());
+  window.lanceur.onWinState(paintWin);
+  window.lanceur.winState().then(paintWin);
+
   // --- Mises à jour automatiques (réglage du profil, désactivé par défaut) ---
   // Quand une version est disponible, une annonce en bas à droite laisse 30 secondes pour annuler, puis installe.
   const AUTO_DELAY = 30;

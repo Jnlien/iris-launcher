@@ -7,7 +7,6 @@ let splash = null; // petite fenêtre de démarrage avec le logo
 let view = null; // site affiché dans l'application
 
 const BG = '#0d0b1a'; // encre : la même couleur que le fond de la page
-const TITLEBAR_HEIGHT = 64; // même hauteur que la barre du haut de la page
 
 // Menus et cartes viennent de l'API, selon le rôle du compte connecté : l'application
 // ne peut afficher et ouvrir que ce que le serveur lui a envoyé.
@@ -333,9 +332,8 @@ function createWindow() {
     backgroundColor: BG,
     title: TITLE,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    // Barre de titre intégrée : Windows ne dessine que les boutons réduire / agrandir / fermer.
+    // Barre de titre intégrée : Windows ne dessine rien, les boutons réduire / agrandir / fermer sont ceux de la page.
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: BG, symbolColor: '#f3f0ff', height: TITLEBAR_HEIGHT },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -343,6 +341,10 @@ function createWindow() {
       sandbox: true
     }
   });
+  // La page dessine le bouton agrandir ou restaurer selon l'état de la fenêtre.
+  const sendWinState = () => send('win-state', { maximized: win.isMaximized() });
+  win.on('maximize', sendWinState);
+  win.on('unmaximize', sendWinState);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   // La fenêtre ne navigue jamais ailleurs que sur sa propre page.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -478,6 +480,11 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   ipcMain.handle('app-info', () => ({ version: app.getVersion(), title: TITLE }));
+  // Boutons de fenêtre de la page.
+  ipcMain.handle('win-state', () => ({ maximized: !!win && win.isMaximized() }));
+  ipcMain.handle('win-minimize', () => { if (win) win.minimize(); });
+  ipcMain.handle('win-toggle-max', () => { if (win) { if (win.isMaximized()) win.unmaximize(); else win.maximize(); } });
+  ipcMain.handle('win-close', () => { if (win) win.close(); });
   // La page signale qu'elle est prête (connexion au serveur terminée) : l'écran de démarrage peut partir.
   ipcMain.handle('app-ready', () => revealMain());
   ipcMain.handle('auth-boot', () => { token = token || loadToken(); return loadAccount(); });
