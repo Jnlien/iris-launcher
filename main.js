@@ -36,20 +36,21 @@ function buildCatalog(rawMenus) {
         // Carte réservée que ce compte voit sans pouvoir l'ouvrir : le serveur n'a pas envoyé son adresse.
         const locked = c.locked === true;
         if (locked) url = null;
-        if ((!url && !locked) || !c.title) return;
+        if (!locked && (!url || !c.title)) return;
         const hostname = url ? new URL(url).hostname : '';
         // Logo : fichier du dossier icons/ ou adresse https ; sinon logo du site récupéré automatiquement.
-        const logos = [
+        // Une carte verrouillée est affichée floutée : ni son nom, ni son image, ni son logo ne vont jusqu'à la page.
+        const logos = locked ? [] : [
           localOrHttps(c.icon, 'icons', 'png|svg|ico|jpg|jpeg|webp'),
-          url && 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(hostname),
-          url && new URL('/favicon.ico', url).href
+          'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(hostname),
+          new URL('/favicon.ico', url).href
         ].filter(Boolean);
         ids.push(cards.length);
         cards.push({
           id: cards.length,
-          title: String(c.title),
-          description: c.description ? String(c.description) : '',
-          tag: c.tag ? String(c.tag) : '',
+          title: locked ? '' : String(c.title),
+          description: !locked && c.description ? String(c.description) : '',
+          tag: !locked && c.tag ? String(c.tag) : '',
           // Pastilles : le serveur les calcule (rôles Premium cochés sur la carte ou sur son menu, sinon niveau du menu).
           // Une API plus ancienne n'envoie rien : on retombe sur le niveau du menu.
           tiers: Array.isArray(c.tiers)
@@ -58,7 +59,7 @@ function buildCatalog(rawMenus) {
           url,
           locked,
           host: hostname.replace(/^www\./, ''),
-          image: localOrHttps(c.image, 'images', 'png|jpg|jpeg|webp|svg|gif'),
+          image: locked ? null : localOrHttps(c.image, 'images', 'png|jpg|jpeg|webp|svg|gif'),
           logos
         });
       });

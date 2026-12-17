@@ -105,7 +105,37 @@
   });
 
   // Les cartes sont construites une seule fois, puis affichées ou non selon le menu et la recherche.
+  // Carte réservée que ce compte ne peut pas ouvrir : entièrement floutée, sans nom ni image (le serveur ne les
+  // envoie pas). Le flou couvre un contenu factice ; seuls le cadenas, le niveau demandé et le bouton restent nets.
+  function lockedCard(c) {
+    const need = TIER_NAMES[Math.min(...c.tiers)] || 'Premium';
+    const plus = Math.min(...c.tiers) === 2;
+    const card = el('article', 'card lockedCard' + (plus ? ' plus' : ''));
+    card.style.setProperty('--hue', plus ? '42' : '255');
+    const veil = el('div', 'veil');
+    veil.setAttribute('aria-hidden', 'true');
+    const cover = el('div', 'cover');
+    cover.append(el('span', 'letter', '?'));
+    const foot = el('div', 'foot');
+    foot.append(el('span', 'host', 'contenu.reserve'), el('span', 'btn', 'Ouvrir'));
+    veil.append(cover, el('h2', null, 'Contenu réservé'), el('p', 'desc', 'Cette carte est réservée aux comptes ' + need + '.'), foot);
+    const over = el('div', 'lockOver');
+    const mark = el('span', 'coverLock');
+    mark.append(icon('lock'));
+    const unlock = el('button', 'btn accent', 'Débloquer');
+    unlock.type = 'button';
+    unlock.setAttribute('aria-label', 'Débloquer cette carte ' + need + ' dans la boutique');
+    unlock.addEventListener('click', (e) => { e.stopPropagation(); openShop(); });
+    over.append(mark, el('strong', null, 'Réservé ' + need), unlock);
+    card.append(veil, over);
+    // Un clic n'importe où sur la carte mène à la boutique, où le rôle s'obtient.
+    card.addEventListener('click', () => openShop());
+    card.dataset.search = '';
+    return card;
+  }
+
   cardEls = info.cards.map((c) => {
+    if (c.locked) return lockedCard(c);
     const card = el('article', 'card');
     // Teinte propre à chaque site, tirée de son nom : elle colore l'image et la lueur de la carte.
     let hue = 0;
@@ -154,21 +184,7 @@
     }
 
     const foot = el('div', 'foot');
-    if (c.locked) {
-      // Carte réservée : visible, mais sans adresse. Un clic mène à la boutique, où le rôle s'obtient.
-      const need = TIER_NAMES[Math.min(...c.tiers)] || 'Premium';
-      card.classList.add('lockedCard');
-      card.title = 'Réservé ' + need;
-      const mark = el('span', 'coverLock');
-      mark.append(icon('lock'));
-      cover.append(mark);
-      const unlock = el('button', 'btn', 'Débloquer');
-      unlock.type = 'button';
-      unlock.setAttribute('aria-label', 'Débloquer ' + c.title + ' dans la boutique');
-      unlock.addEventListener('click', (e) => { e.stopPropagation(); openShop(); });
-      card.addEventListener('click', () => openShop());
-      foot.append(el('span', 'host', 'Réservé ' + need), unlock);
-    } else {
+    {
       const copy = el('button', 'btn icon');
       copy.type = 'button';
       copy.title = 'Copier le lien';
