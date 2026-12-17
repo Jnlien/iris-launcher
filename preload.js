@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('lanceur', {
   winClose: () => ipcRenderer.invoke('win-close'),
   onWinState: (cb) => ipcRenderer.on('win-state', (_e, data) => cb(data)),
   adminLogs: (params) => ipcRenderer.invoke('admin-logs', params),
+  previewStart: (slug) => ipcRenderer.invoke('preview-start', slug),
+  previewStop: () => ipcRenderer.invoke('preview-stop'),
   settings: () => ipcRenderer.invoke('settings-get'),
   saveSettings: (next) => ipcRenderer.invoke('settings-set', next),
   onLive: (cb) => ipcRenderer.on('live', (_e, data) => cb(data)),

@@ -589,47 +589,151 @@
   }
   function tierPill(t) { return el('span', 'vipTag' + (t === 2 ? ' plus' : ''), TIER_NAMES[t]); }
 
+  // --- Rôles : couleur, description, niveau d'accès, usage, et aperçu de l'application vue par ce rôle ---
+  const ROLE_COLORS = ['#8f7bff', '#d58cff', '#5eb4ff', '#38d6c4', '#62d694', '#eac467', '#ff9f5a', '#ff8a80', '#f472b6', '#a3a9c2'];
+  const ROLE_TIERS = { 0: 'Contenu ouvert à tous', 1: 'Ouvre aussi le contenu Premium', 2: 'Ouvre le contenu Premium et Premium+' };
+  adm.roleDetail = null; // { slug, data } : comptes, menus et cartes du rôle dont la fiche est ouverte
+  function roleInfo(slug) { return adm.roles.find((r) => r.slug === slug) || { slug, name: slug, color: '' }; }
+  // Pastille d'un rôle, dans sa couleur quand il en a une.
+  function roleBadge(slug) {
+    const r = roleInfo(slug);
+    const b = el('span', 'badge roleBadge', r.name);
+    if (/^#[0-9a-f]{6}$/i.test(r.color || '')) { b.style.color = r.color; b.style.borderColor = r.color + '66'; }
+    return b;
+  }
+  function roleDot(color) {
+    const d = el('span', 'roleDot');
+    if (/^#[0-9a-f]{6}$/i.test(color || '')) d.style.background = color;
+    return d;
+  }
+  function tierLabel(t) { return t >= 99 ? 'Accès à tout' : t === 2 ? 'Accès Premium+' : t === 1 ? 'Accès Premium' : ''; }
+  function colorPicker(current) {
+    let value = /^#[0-9a-f]{6}$/i.test(current || '') ? current.toLowerCase() : '';
+    const box = el('div', 'afield');
+    box.append(el('span', null, 'Couleur de la pastille'));
+    const row = el('div', 'swatches');
+    const paint = () => [...row.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === value)));
+    ['', ...ROLE_COLORS].forEach((c) => {
+      const b = el('button', 'swatch' + (c ? '' : ' none'));
+      b.type = 'button';
+      b.dataset.color = c;
+      b.title = c ? c : 'Sans couleur';
+      b.setAttribute('aria-label', c ? 'Couleur ' + c : 'Sans couleur');
+      if (c) b.style.background = c;
+      b.addEventListener('click', () => { value = c; paint(); });
+      row.append(b);
+    });
+    paint();
+    box.append(row);
+    return { node: box, get: () => value };
+  }
+  function roleForm(r, onSave, saveLabel, extra) {
+    const row = el('div', 'arow col open');
+    const grid = el('div', 'agrid');
+    const name = input(r.name, 'Nom du rôle', 48);
+    const description = input(r.description, 'À quoi sert ce rôle (facultatif)', 160);
+    const tier = select(Object.entries(ROLE_TIERS), r.locked ? (r.tier >= 99 ? 2 : r.tier) : (r.tier || 0));
+    // Les rôles créés par l'API gardent leur niveau.
+    tier.disabled = !!r.locked;
+    grid.append(field('Nom', name), field('Description', description),
+      field(r.locked ? "Niveau d'accès (fixe pour ce rôle)" : "Niveau d'accès", tier));
+    const color = colorPicker(r.color);
+    const btns = el('div', 'abtns');
+    (extra || []).forEach((b) => btns.append(b));
+    btns.append(abtn(saveLabel, 'accent', () => onSave({ name: name.value, description: description.value, color: color.get(), tier: Number(tier.value) })));
+    row.append(grid, color.node);
+    return { row, btns, name };
+  }
+  async function loadRoleDetail(slug, redraw) {
+    const r = await window.lanceur.admin('GET', '/admin/roles/' + slug);
+    if (adm.editing !== 'role:' + slug) return;
+    if (r.expired) { closeAdmin(true); apply(r, 'login'); return; }
+    adm.roleDetail = { slug, data: r.ok && r.data && Array.isArray(r.data.users) ? r.data : null };
+    redraw();
+  }
+  // Ce que le rôle touche : ses comptes, et les menus et cartes qui lui sont réservés.
+  function roleUsage(r, redraw) {
+    const d = adm.roleDetail && adm.roleDetail.slug === r.slug ? adm.roleDetail : null;
+    if (!d) { loadRoleDetail(r.slug, redraw); return el('p', 'anote', 'Chargement des comptes, menus et cartes de ce rôle…'); }
+    if (!d.data) return el('p', 'anote', "Le détail d'un rôle demande l'API 1.5.0 ou plus récente.");
+    const cols = el('div', 'sheetCols');
+    const box = (title, items, empty, make) => {
+      const b = el('div', 'sheetBox');
+      b.append(el('h3', null, title + ' (' + items.length + ')'));
+      if (!items.length) { b.append(el('p', 'anote', empty)); return b; }
+      const chips = el('div', 'chips');
+      items.slice(0, 40).forEach((x) => chips.append(make(x)));
+      b.append(chips);
+      if (items.length > 40) b.append(el('p', 'anote', 'Et ' + (items.length - 40) + ' de plus.'));
+      return b;
+    };
+    cols.append(
+      box('Comptes', d.data.users, 'Aucun compte ne porte ce rôle.', (x) => {
+        const b = abtn(x.username + (x.disabled ? ' (verrouillé)' : ''), 'ghost', () => { adm.fu = { q: '', role: 'all', state: 'all' }; adm.detail = null; adm.tab = 'users'; adm.editing = 'user:' + x.id; say('adminMsg', ''); $('admin').scrollTop = 0; renderAdmin(); });
+        b.title = 'Ouvrir la fiche de ' + x.username;
+        return b;
+      }),
+      box('Menus réservés', d.data.menus, 'Aucun menu réservé à ce rôle.', (x) => el('span', 'badge', x.name)),
+      box('Cartes réservées', d.data.cards, 'Aucune carte réservée à ce rôle.', (x) => { const s = el('span', 'badge', x.title); s.title = 'Menu ' + x.menu; return s; })
+    );
+    return cols;
+  }
+  async function startPreview(r) {
+    const res = await window.lanceur.previewStart(r.slug);
+    if (res.expired) { closeAdmin(true); apply(res, 'login'); return; }
+    if (res.state !== 'in') { say('adminMsg', res.message || "L'aperçu demande l'API 1.5.0 ou plus récente.", true); return; }
+    closeAdmin(true);
+    info = { menus: res.menus, cards: res.cards };
+    preview = res.preview || null;
+    active = 0;
+    buildCatalog();
+    render();
+    paintPreview();
+  }
   function renderRoles(body) {
     const st = adm.f.roles;
     const t = tools(st, 'Rechercher un rôle', draw);
     t.bar.append(t.count, abtn('Nouveau rôle', 'accent', () => toggleEdit('new')));
     body.append(t.bar);
     if (adm.editing === 'new') {
-      const add = el('div', 'arow open');
-      const fresh = input('', 'Nom du nouveau rôle', 48);
-      fresh.classList.add('grow');
-      fresh.setAttribute('aria-label', 'Nom du nouveau rôle');
-      const btns = el('div', 'abtns');
-      btns.append(abtn('Annuler', null, closeEdit), abtn('Créer le rôle', 'accent', () => saveEdit('POST', '/admin/roles', { name: fresh.value }, 'Rôle créé.')));
-      add.append(fresh, btns);
-      body.append(add);
-      setTimeout(() => fresh.focus());
+      const f = roleForm({ name: '', description: '', color: '', tier: 0 }, (data) => saveEdit('POST', '/admin/roles', data, 'Rôle créé.'), 'Créer le rôle', [abtn('Annuler', null, closeEdit)]);
+      f.row.append(f.btns);
+      body.append(f.row);
+      setTimeout(() => f.name.focus());
     }
     const list = el('div', 'alist');
-    body.append(list, el('p', 'anote', 'Développeur voit tout et accède à cette administration. Membre est le rôle des nouveaux comptes. Supprimer un rôle remet ses comptes en Membre.'));
+    body.append(list, el('p', 'anote', "Développeur voit tout et accède à cette administration. Membre est le rôle des nouveaux comptes. « Aperçu » montre l'application telle qu'un compte de ce rôle la voit. Supprimer un rôle remet ses comptes en Membre."));
     function draw() {
       list.replaceChildren();
-      const rows = adm.roles.filter((r) => matches(st.q, r.name, r.slug));
+      const rows = adm.roles.filter((r) => matches(st.q, r.name, r.slug, r.description));
       t.count.textContent = countText(rows.length, adm.roles.length, 'rôle', 'rôles');
       rows.forEach((r) => {
         const key = 'role:' + r.slug;
-        const row = el('div', 'arow slim');
-        const btns = el('div', 'abtns');
         if (adm.editing === key) {
-          row.classList.add('open');
-          const name = input(r.name, 'Nom du rôle', 48);
-          name.classList.add('grow');
-          name.setAttribute('aria-label', 'Nom du rôle ' + r.name);
-          if (!r.locked) btns.append(deleteBtn(() => saveEdit('DELETE', '/admin/roles/' + r.slug, null, 'Rôle supprimé.')));
-          btns.append(abtn('Annuler', null, closeEdit), abtn('Renommer', 'accent', () => saveEdit('PATCH', '/admin/roles/' + r.slug, { name: name.value }, 'Rôle renommé.')));
-          row.append(name, el('span', 'mono', r.slug), btns);
-        } else {
-          const who = el('div', 'grow aname');
-          who.append(el('strong', null, r.name), el('span', 'mono', r.slug));
-          if (r.locked) who.append(el('span', 'badge', 'Rôle fixe'));
-          btns.append(abtn('Modifier', null, () => toggleEdit(key)));
-          row.append(who, el('span', 'meta', r.users + (r.users > 1 ? ' comptes' : ' compte')), btns);
+          const extra = [];
+          if (!r.locked) extra.push(deleteBtn(() => saveEdit('DELETE', '/admin/roles/' + r.slug, null, 'Rôle supprimé.')));
+          extra.push(abtn('Annuler', null, closeEdit));
+          const f = roleForm(r, (data) => { adm.roleDetail = null; return saveEdit('PATCH', '/admin/roles/' + r.slug, data, 'Rôle enregistré.'); }, 'Enregistrer', extra);
+          f.row.append(roleUsage(r, draw), f.btns);
+          list.append(f.row);
+          return;
         }
+        const row = el('div', 'arow slim');
+        const who = el('div', 'grow aname');
+        who.append(roleDot(r.color), el('strong', null, r.name), el('span', 'mono', r.slug));
+        if (r.locked) who.append(el('span', 'badge', 'Rôle fixe'));
+        if (tierLabel(r.tier)) who.append(r.tier >= 99 ? el('span', 'badge', 'Accès à tout') : tierPill(r.tier));
+        if (r.description) { const d = el('span', 'meta roleDesc', r.description); d.title = r.description; who.append(d); }
+        const marks = el('div', 'amarks');
+        const used = [];
+        if (r.menus) used.push(r.menus + (r.menus > 1 ? ' menus' : ' menu'));
+        if (r.cards) used.push(r.cards + (r.cards > 1 ? ' cartes' : ' carte'));
+        marks.append(el('span', 'meta', [r.users + (r.users > 1 ? ' comptes' : ' compte'), ...used].join(', ')));
+        const btns = el('div', 'abtns');
+        const see = abtn('Aperçu', 'ghost', () => startPreview(r));
+        see.title = "Voir l'application comme un compte " + r.name;
+        btns.append(see, abtn('Modifier', null, () => { adm.roleDetail = null; toggleEdit(key); }));
+        row.append(who, marks, btns);
         list.append(row);
       });
       if (!rows.length) nothing(list, st.q, 'Aucun rôle.');
@@ -1233,7 +1337,7 @@
         const row = el('div', 'arow slim ' + (u.online ? 'online' : 'offline'));
         if (u.protected) row.classList.add('protected');
         const who = el('div', 'grow aname');
-        who.append(userAvatar(u, 'tiny'), el('strong', null, u.username), el('span', 'badge', roleName(u.role)));
+        who.append(userAvatar(u, 'tiny'), el('strong', null, u.username), roleBadge(u.role));
         if (u.disabled) who.append(el('span', 'badge pay-failed', 'Verrouillé'));
         if (u.protected) who.append(el('span', 'badge', 'Protégé (.env)'));
         const marks = el('div', 'amarks');
@@ -1387,10 +1491,36 @@
     if (!skipRender) render();
   }
   $('adminIcon').append(icon('settings'));
-  $('adminBtn').addEventListener('click', () => (adm.open ? closeAdmin() : openAdmin()));
+  $('adminBtn').addEventListener('click', async () => {
+    // Entrer dans l'administration met fin à l'aperçu d'un rôle.
+    if (preview) { await stopPreview(true); return; }
+    if (adm.open) closeAdmin(); else openAdmin();
+  });
+  $('previewStop').addEventListener('click', () => stopPreview(true));
 
   // --- Compte ---
   let me = null;          // compte connecté
+  let preview = null;     // { slug, name } quand l'application est affichée comme la voit un rôle (aperçu)
+  function paintPreview() {
+    $('previewBar').hidden = !preview;
+    document.body.classList.toggle('previewMode', !!preview);
+    if (preview) $('previewText').textContent = "Aperçu : vous voyez l'application comme un compte " + preview.name + '.';
+  }
+  // Fin de l'aperçu : retour à son propre compte, dans la section Rôles de l'administration.
+  async function stopPreview(backToRoles) {
+    if (!preview) return;
+    const res = await window.lanceur.previewStop();
+    preview = null;
+    paintPreview();
+    closeSite();
+    if (res.state !== 'in') { apply(res, 'login'); return; }
+    info = { menus: res.menus, cards: res.cards };
+    me = res.user;
+    paintAccount();
+    refreshCatalog();
+    render();
+    if (backToRoles && me.developer) { openAdmin(); adm.tab = 'roles'; }
+  }
   let pendingAvatar;      // undefined = photo inchangée, null = retirée, texte = nouvelle image
   let profileOpen = false;
 
@@ -1408,6 +1538,7 @@
   function paintAccount() {
     $('accName').textContent = me.username;
     $('accRole').textContent = me.roleName;
+    $('accRole').style.color = me.roleColor || '';
     $('adminEntry').hidden = !me.developer;
     paintAvatar($('accAvatar'), me.username, me.avatar);
   }
@@ -1537,6 +1668,8 @@
     if (result.state === 'in') {
       info = { menus: result.menus, cards: result.cards };
       me = result.user;
+      preview = result.preview || null;
+      paintPreview();
       paintAccount();
       $('loginPass').value = '';
       $('regPass').value = '';
@@ -1547,6 +1680,8 @@
       showAuth('offline', result.message);
     } else {
       me = null;
+      preview = null;
+      paintPreview();
       showAuth(from === 'register' ? 'register' : 'login', result.message);
     }
   }
@@ -1601,6 +1736,8 @@
     // Même compte, contenu à jour : on garde le menu ouvert et la recherche en cours.
     info = { menus: state.menus, cards: state.cards };
     me = state.user;
+    preview = state.preview || null;
+    paintPreview();
     paintAccount();
     if (adm.open) {
       // En administration, le panneau de gauche reste celui de l'administration ; ses données sont relues.

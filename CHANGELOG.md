@@ -6,6 +6,11 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Aperçu d'un rôle : dans Administration > Rôles, « Aperçu » affiche l'application telle qu'un compte de ce rôle la voit (menus et cartes verrouillés compris), avec un bandeau « Quitter l'aperçu ». Demande l'API 1.5.0.
+- Rôles : couleur de pastille, description et niveau d'accès (un rôle créé peut ouvrir le contenu Premium ou Premium+) ; chaque ligne indique le nombre de comptes, de menus et de cartes ; la fiche d'un rôle liste ses comptes, ses menus et ses cartes réservés.
+- La couleur d'un rôle s'affiche sur le compte, en haut de la fenêtre, et dans la liste des comptes.
+
 ### Modifié
 - Administration, section Comptes refaite : recherche par pseudo, e-mail ou adresse IP, filtres par rôle et par état, lignes compactes avec dernière activité et dernière adresse IP. « Détails » ouvre la fiche du compte : inscription et son adresse IP, dernière connexion, dernière activité, version de l'application, sessions ouvertes, adresses IP vues, autres comptes sur ces adresses, achats, activité récente, et le bouton « Fermer ses sessions ». Demande l'API 1.4.0.
 

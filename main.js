@@ -78,6 +78,8 @@ const TITLE = String(appConfig.title || 'Iris Launcher');
 
 let catalog = { menus: [], cards: [] };
 let user = null;
+// Aperçu d'un rôle (administration) : { slug, name } tant que l'application est affichée comme ce rôle la voit.
+let previewRole = null;
 let token = null;
 
 // Adresse de l'API : toujours en HTTPS. En développement, IRIS_API peut pointer vers une API locale en http.
@@ -135,6 +137,7 @@ function saveToken(value) {
 function signedOut(message) {
   stopEvents();
   user = null;
+  previewRole = null;
   catalog = { menus: [], cards: [] };
   closeView();
   return { state: 'out', message: message || '' };
@@ -143,6 +146,7 @@ function publicState(state) {
   return {
     state,
     user,
+    preview: previewRole,
     menus: catalog.menus,
     cards: catalog.cards.map(({ url, ...rest }) => rest)
   };
@@ -157,6 +161,7 @@ function cleanUser(u) {
     email: String(u.email || ''),
     role,
     roleName: String(u.roleName || role),
+    roleColor: /^#[0-9a-f]{6}$/i.test(String(u.roleColor || '')) ? String(u.roleColor) : null,
     developer: role === 'developpeur',
     roleExpiresAt: u.roleExpiresAt ? String(u.roleExpiresAt) : null,
     avatar
@@ -251,6 +256,15 @@ function startEvents() {
 }
 
 // Charge le compte et ses cartes avec le jeton courant.
+// Remplace le catalogue par celui que reçoit un compte du rôle demandé. Réservé aux développeurs par le serveur.
+async function loadPreview(slug) {
+  const r = await api('GET', '/admin/preview/' + encodeURIComponent(slug), null);
+  if (r.status !== 200 || !r.data || !Array.isArray(r.data.menus) || !r.data.role) return false;
+  catalog = buildCatalog(r.data.menus);
+  previewRole = { slug: String(r.data.role.slug), name: String(r.data.role.name) };
+  return true;
+}
+
 let openLogged = false;
 async function loadAccount() {
   if (!token) return signedOut();
@@ -258,6 +272,8 @@ async function loadAccount() {
   if (r.status === 200 && r.data && r.data.user) {
     user = cleanUser(r.data.user);
     catalog = buildCatalog(r.data.menus);
+    // Pendant un aperçu, ce sont les menus du rôle regardé qui restent affichés, relus eux aussi.
+    if (previewRole && !(await loadPreview(previewRole.slug))) previewRole = null;
     startEvents();
     // Une ligne « Application ouverte » par lancement, une fois le compte reconnu.
     if (!openLogged) { openLogged = true; track('app.ouverte', 'version ' + app.getVersion()); }
@@ -533,6 +549,16 @@ if (!app.requestSingleInstanceLock()) {
     }
     return { ok: false, message: (r.data && r.data.message) || 'Action impossible. Réessayez.' };
   });
+  // Aperçu d'un rôle : l'application affiche les menus et cartes que ce rôle reçoit, jusqu'à « Quitter l'aperçu ».
+  ipcMain.handle('preview-start', async (_e, slug) => {
+    if (!user || !/^[a-z0-9-]{1,32}$/.test(String(slug))) return { state: 'error', message: 'Demande refusée.' };
+    closeView();
+    if (!(await loadPreview(String(slug)))) {
+      return { state: 'error', message: "Aperçu indisponible : il demande l'API 1.5.0 ou plus récente, et un compte développeur." };
+    }
+    return publicState('in');
+  });
+  ipcMain.handle('preview-stop', () => { previewRole = null; closeView(); return loadAccount(); });
   // Journal d'activité (administration) : lecture seule, avec filtres. Seuls ces paramètres partent vers le serveur.
   ipcMain.handle('admin-logs', async (_e, params) => {
     const p = params || {};

@@ -255,6 +255,18 @@ p.hint{margin:0}
 .btn.ghost{border-color:transparent;background:none;color:#b9acff}
 .btn.ghost:hover{background:rgba(143,123,255,.14);border-color:transparent;color:#d9d2ff}
 .amore{align-self:center;margin-top:6px}
+/* Rôles : point de couleur, choix de couleur, description en bout de ligne */
+.roleDot{flex:none;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.22)}
+.roleDesc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;font-size:.84rem;color:var(--muted)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatch{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .12s}
+.swatch:hover{transform:scale(1.1)}
+.swatch.none{background:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 4px,transparent 4px 8px);border-color:var(--line-strong)}
+.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+/* Aperçu d'un rôle : bandeau flottant en bas, toujours visible, et liseré autour de la zone principale */
+#previewBar{position:fixed;left:calc(274px + (100vw - 274px) / 2);bottom:22px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 320px);padding:10px 10px 10px 20px;background:var(--panel);border:1px solid rgba(143,123,255,.6);border-radius:999px;box-shadow:0 16px 40px -14px rgba(0,0,0,.85),0 0 40px -18px rgba(143,123,255,.8);font-weight:600;font-size:.9rem;-webkit-app-region:no-drag}
+body.previewMode #scroll{padding-bottom:90px}
+body.previewMode #shopEntry{display:none}
 /* Fiche d'un compte */
 .userSheet{gap:18px}
 .sheetHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
