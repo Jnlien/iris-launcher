@@ -413,7 +413,22 @@ function setupSiteSession() {
 
 // --- Mises à jour de l'application ---------------------------------------------------
 // L'application vérifie au lancement, puis toutes les 5 minutes, et sur demande.
-// Rien n'est téléchargé sans accord : l'utilisateur valide, puis l'installation redémarre l'application.
+// Réglages de l'application sur ce poste (fichier settings.json du dossier de données).
+// autoUpdate : mises à jour automatiques, désactivées par défaut.
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+function readSettings() {
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (e) { /* pas encore de réglages */ }
+  return { autoUpdate: saved.autoUpdate === true };
+}
+function saveSettings(next) {
+  const settings = { autoUpdate: next && next.autoUpdate === true };
+  try { fs.writeFileSync(settingsFile(), JSON.stringify(settings)); } catch (e) { /* le réglage vaudra pour cette session */ }
+  return settings;
+}
+
+// Par défaut rien n'est téléchargé sans accord : l'utilisateur valide, puis l'installation redémarre l'application.
+// Avec les mises à jour automatiques, la page prévient 30 secondes avant et lance elle-même l'installation.
 const UPDATE_EVERY_MS = 5 * 60 * 1000;
 let updater = null;
 let updateState = { state: 'idle' };
@@ -430,6 +445,8 @@ function checkForUpdate(manual) {
 }
 function setupUpdates() {
   ipcMain.handle('update-state', () => updateState);
+  ipcMain.handle('settings-get', () => readSettings());
+  ipcMain.handle('settings-set', (_e, next) => saveSettings(next));
   ipcMain.handle('update-check', () => checkForUpdate(true));
   ipcMain.handle('update-install', () => {
     if (!updater || updateState.state !== 'available') return;

@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('lanceur', {
   updateState: () => ipcRenderer.invoke('update-state'),
   checkUpdate: () => ipcRenderer.invoke('update-check'),
   installUpdate: () => ipcRenderer.invoke('update-install'),
+  settings: () => ipcRenderer.invoke('settings-get'),
+  saveSettings: (next) => ipcRenderer.invoke('settings-set', next),
   onLive: (cb) => ipcRenderer.on('live', (_e, data) => cb(data)),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, data) => cb(data))
 });

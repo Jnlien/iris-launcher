@@ -223,7 +223,10 @@
   let siteOpen = false;
   function hostBounds() {
     const r = host.getBoundingClientRect();
-    return { x: r.left, y: r.top + 1, width: r.width, height: r.height - 1 };
+    // Le site est une vue posée par-dessus la page : on lui retire le bas tant que l'annonce de mise à jour est affichée.
+    const toast = $('autoToast');
+    const keep = toast.hidden ? 0 : toast.offsetHeight + 32;
+    return { x: r.left, y: r.top + 1, width: r.width, height: Math.max(0, r.height - 1 - keep) };
   }
   function openSite(c) {
     closeProfile();
@@ -1212,7 +1215,61 @@
   // L'état vient du processus principal : il vérifie au lancement, toutes les 5 minutes et sur demande.
   // Une mise à jour disponible s'annonce par un bouton dans la barre du haut ;
   // la vérification manuelle et l'état détaillé sont dans la page « Mon profil ».
+  // --- Mises à jour automatiques (réglage du profil, désactivé par défaut) ---
+  // Quand une version est disponible, une annonce en bas à droite laisse 30 secondes pour annuler, puis installe.
+  const AUTO_DELAY = 30;
+  let autoOn = false;
+  let lastUpdate = { state: 'idle' };
+  let autoTimer = null;
+  let autoLeft = 0;
+  let autoSkipped = null; // version dont l'installation automatique a été annulée : on ne la repropose pas
+  function fitSite() { if (siteOpen) window.lanceur.viewBounds(hostBounds()); }
+  function stopAuto() {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    if ($('autoToast').hidden) return;
+    $('autoToast').hidden = true;
+    fitSite();
+  }
+  function paintAuto(version) {
+    $('autoText').textContent = 'La version ' + version + " s'installera automatiquement dans " + autoLeft +
+      (autoLeft > 1 ? ' secondes' : ' seconde') + ". L'application redémarrera.";
+    $('autoFill').style.transform = 'scaleX(' + (autoLeft / AUTO_DELAY) + ')';
+  }
+  function installNow() {
+    stopAuto();
+    window.lanceur.installUpdate();
+  }
+  function watchAuto() {
+    const u = lastUpdate;
+    if (!autoOn || u.state !== 'available' || autoSkipped === u.version) { stopAuto(); return; }
+    if (autoTimer) return;
+    autoLeft = AUTO_DELAY;
+    $('autoToast').hidden = false;
+    $('autoFill').style.transform = 'scaleX(1)';
+    paintAuto(u.version);
+    fitSite();
+    autoTimer = setInterval(() => {
+      autoLeft -= 1;
+      if (autoLeft <= 0) { installNow(); return; }
+      paintAuto(u.version);
+    }, 1000);
+  }
+  $('autoNow').addEventListener('click', installNow);
+  $('autoCancel').addEventListener('click', () => { autoSkipped = lastUpdate.version; stopAuto(); });
+  $('autoUpdate').addEventListener('change', async () => {
+    const saved = await window.lanceur.saveSettings({ autoUpdate: $('autoUpdate').checked });
+    autoOn = saved.autoUpdate;
+    $('autoUpdate').checked = autoOn;
+    // Activer le réglage relance l'annonce, même pour une version qu'on avait annulée.
+    if (autoOn) autoSkipped = null;
+    watchAuto();
+  });
+  window.lanceur.settings().then((st) => { autoOn = st.autoUpdate; $('autoUpdate').checked = autoOn; watchAuto(); });
+
   function paintUpdate(u) {
+    lastUpdate = u;
+    watchAuto();
     const text = $('update');
     const install = $('install');
     const check = $('checkUpdate');

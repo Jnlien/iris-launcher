@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Mises à jour automatiques : interrupteur dans Mon profil, panneau Application (désactivé par défaut). Quand il est activé et qu'une version est disponible, une annonce en bas à droite laisse 30 secondes, avec « Mettre à jour maintenant » et « Annuler », puis installe la version.
+
 ## [1.2.0-beta.2] - 2026-12-17
 
 ### Modifié

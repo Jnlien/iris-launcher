@@ -123,6 +123,11 @@
       <p class="hint">Version installée : <span id="versionFull"></span></p>
       <p class="formMsg" id="update" role="status"></p>
       <button class="btn" id="checkUpdate" type="button">Vérifier les mises à jour</button>
+      <label class="switchRow" for="autoUpdate">
+        <span class="switchText"><strong>Mises à jour automatiques</strong><span class="hint">Une nouvelle version s'installe d'elle-même, 30 secondes après vous avoir prévenu. Vous pouvez annuler.</span></span>
+        <input type="checkbox" role="switch" id="autoUpdate">
+        <span class="slider" aria-hidden="true"></span>
+      </label>
     </div>
     <button class="btn" id="logout" type="button">Se déconnecter</button>
   </div>
@@ -149,6 +154,15 @@
     <p id="empty" hidden></p>
   </div>
 </section>
+<div id="autoToast" role="alertdialog" aria-labelledby="autoTitle" aria-describedby="autoText" hidden>
+  <strong id="autoTitle">Mise à jour disponible</strong>
+  <p id="autoText"></p>
+  <div id="autoBar"><span id="autoFill"></span></div>
+  <div class="abtns">
+    <button class="btn small" id="autoCancel" type="button">Annuler</button>
+    <button class="btn small accent" id="autoNow" type="button">Mettre à jour maintenant</button>
+  </div>
+</div>
 <div id="lock" hidden>
   <div id="lockBox" role="alertdialog" aria-labelledby="lockTitle" aria-describedby="lockText">
     <span id="lockIcon" aria-hidden="true"></span>
