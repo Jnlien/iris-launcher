@@ -192,9 +192,14 @@
     card.append(foot);
 
     card.dataset.search = [c.title, c.description, c.tag, c.host].join(' ').toLowerCase();
-    $('grid').append(card);
     return card;
   });
+  // Ordre d'affichage, toujours le même : d'abord les cartes ouvertes à tous, puis les Premium, puis les Premium+.
+  // À l'intérieur de chaque groupe, l'ordre des menus puis celui des cartes réglé dans l'administration.
+  const rank = (c) => (c.tiers.length ? Math.min(...c.tiers) : 0);
+  info.cards.map((c, id) => id)
+    .sort((a, b) => rank(info.cards[a]) - rank(info.cards[b]) || a - b)
+    .forEach((id) => $('grid').append(cardEls[id]));
   }
 
   // --- Site affiché dans l'application ---

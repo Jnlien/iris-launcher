@@ -6,6 +6,9 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Modifié
+- Ordre des cartes fixe : d'abord les cartes ouvertes à tous, puis les Premium, puis les Premium+ ; dans chaque groupe, l'ordre des menus puis celui réglé dans l'administration.
+
 ## [1.2.0-beta.1] - 2026-12-16
 
 ### Ajouté
