@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.2.0-beta.2] - 2026-12-17
+
 ### Modifié
 - Cartes réservées verrouillées : toute la carte est floutée, sans nom, description, étiquette ni image ; seuls le cadenas, le niveau demandé et le bouton « Débloquer » restent lisibles. Avec l'API 1.2.1, ces informations ne sont plus envoyées du tout.
 - Ordre des cartes fixe : d'abord les cartes ouvertes à tous, puis les Premium, puis les Premium+ ; dans chaque groupe, l'ordre des menus puis celui réglé dans l'administration.
