@@ -408,7 +408,7 @@
   // --- Administration (réservée au rôle développeur) ---
   const adm = { tab: 'dashboard', roles: [], users: [], menus: [], icons: [], open: false, dirty: false, editing: null, mon: null, monApi: [], monDb: [], monTimer: null, payments: null };
   // Sections de l'administration : ce sont elles qui remplacent le menu de gauche.
-  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['monitor', 'Monitoring', 'pulse'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards'], ['payments', 'Paiements', 'wallet']];
+  const SECTIONS = [['dashboard', 'Tableau de bord', 'layout'], ['monitor', 'Monitoring', 'pulse'], ['logs', 'Journal', 'scroll-text'], ['users', 'Comptes', 'users'], ['roles', 'Rôles', 'shield'], ['menus', 'Menus', 'grid'], ['cards', 'Cartes', 'cards'], ['payments', 'Paiements', 'wallet']];
 
   async function adminCall(method, pathname, body, okText) {
     const r = await window.lanceur.admin(method, pathname, body);
@@ -1013,6 +1013,107 @@
     });
   }
 
+  // --- Journal d'activité : tout ce qui se passe, du plus récent au plus ancien ---
+  // Recherche et filtre sont faits par le serveur ; les nouvelles lignes arrivent seules toutes les 10 secondes.
+  const LOG_PAGE = 100;
+  const LOG_CATS = { auth: 'Connexion', compte: 'Compte', admin: 'Administration', boutique: 'Boutique', app: 'Utilisation', systeme: 'Système' };
+  adm.logs = { rows: null, more: false, q: '', category: '', error: '', timer: null, wait: null, run: 0 };
+  function logParams(extra) {
+    const p = { limit: LOG_PAGE, ...extra };
+    if (adm.logs.q.trim()) p.q = adm.logs.q.trim();
+    if (adm.logs.category) p.category = adm.logs.category;
+    return p;
+  }
+  // mode : 'reset' (première page), 'older' (suite), 'newer' (ce qui est arrivé depuis)
+  async function loadLogs(mode) {
+    const L = adm.logs;
+    const run = mode === 'newer' ? L.run : (L.run += 1);
+    const extra = {};
+    if (mode === 'older' && L.rows && L.rows.length) extra.before = L.rows[L.rows.length - 1].id;
+    if (mode === 'newer') {
+      if (!L.rows || !L.rows.length) return;
+      extra.after = L.rows[0].id;
+    }
+    const r = await window.lanceur.adminLogs(logParams(extra));
+    // Une réponse arrivée après un changement de recherche ou de filtre est ignorée.
+    if (run !== L.run) return;
+    if (!r.ok) {
+      if (r.expired) { closeAdmin(true); apply(r, 'login'); return; }
+      if (mode !== 'newer') { L.error = r.message; L.rows = L.rows || []; drawLogs(); }
+      return;
+    }
+    L.error = '';
+    if (mode === 'reset') { L.rows = r.data.logs; L.more = r.data.more; }
+    else if (mode === 'older') { L.rows = L.rows.concat(r.data.logs); L.more = r.data.more; }
+    else if (r.data.logs.length) { L.rows = r.data.logs.concat(L.rows); }
+    else return;
+    drawLogs();
+  }
+  function logWhen(value) {
+    const d = new Date(value);
+    const today = new Date().toDateString() === d.toDateString();
+    return (today ? '' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ') +
+      d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  function drawLogs() {
+    const list = $('logList');
+    const L = adm.logs;
+    if (!list || adm.tab !== 'logs') return;
+    list.replaceChildren();
+    $('logCount').textContent = !L.rows ? '' : L.rows.length + (L.rows.length > 1 ? ' lignes' : ' ligne') + (L.more ? ' affichées' : '');
+    if (!L.rows) { list.append(el('p', 'anote', 'Chargement…')); return; }
+    if (L.error) { const p = el('p', 'formMsg bad', L.error); list.append(p); }
+    L.rows.forEach((l) => {
+      const row = el('div', 'arow slim logRow cat-' + l.category);
+      const when = el('span', 'mono logWhen', logWhen(l.at));
+      when.title = new Date(l.at).toLocaleString('fr-FR');
+      const who = el('strong', 'logWho', l.username || (l.category === 'systeme' ? 'Serveur' : 'Inconnu'));
+      const detail = el('span', 'grow logDetail', l.detail || l.action);
+      detail.title = l.action;
+      row.append(when, el('span', 'badge logCat', LOG_CATS[l.category] || l.category), who, detail);
+      if (l.ip) row.append(el('span', 'mono logIp', l.ip));
+      list.append(row);
+    });
+    if (!L.rows.length && !L.error) {
+      list.append(el('p', 'anote', L.q.trim() || L.category ? 'Aucune ligne ne correspond à cette recherche.' : 'Le journal est vide pour le moment.'));
+    }
+    if (L.more) {
+      const more = abtn('Afficher la suite', null, () => loadLogs('older'));
+      more.classList.add('amore');
+      list.append(more);
+    }
+  }
+  function renderLogs(body) {
+    const L = adm.logs;
+    const bar = el('div', 'atools');
+    const box = el('label', 'asearch');
+    const q = input(L.q, 'Rechercher : pseudo, action, adresse IP', 80);
+    q.type = 'search';
+    q.setAttribute('aria-label', 'Rechercher dans le journal');
+    // La recherche part vers le serveur quand la frappe s'arrête.
+    q.addEventListener('input', () => {
+      L.q = q.value;
+      clearTimeout(L.wait);
+      L.wait = setTimeout(() => loadLogs('reset'), 300);
+    });
+    box.append(icon('search'), q);
+    const cat = select([['', 'Toutes les catégories'], ...Object.entries(LOG_CATS)], L.category);
+    cat.setAttribute('aria-label', 'Catégorie');
+    cat.addEventListener('change', () => { L.category = cat.value; loadLogs('reset'); });
+    const count = el('span', 'meta acount');
+    count.id = 'logCount';
+    bar.append(box, cat, count, abtn('Actualiser', null, () => loadLogs('reset')));
+    const list = el('div', 'alist');
+    list.id = 'logList';
+    body.append(bar, list, el('p', 'anote', "Chaque connexion, changement de profil, action d'administration, achat et ouverture de carte laisse une ligne ici, avec l'adresse IP. Les nouvelles lignes s'ajoutent seules. Le journal ne se modifie pas ; les lignes anciennes sont effacées par le serveur (90 jours par défaut, réglage LOG_DAYS)."));
+    drawLogs();
+  }
+  function syncLogTimer() {
+    const wanted = adm.open && adm.tab === 'logs';
+    if (wanted && !adm.logs.timer) { loadLogs('reset'); adm.logs.timer = setInterval(() => loadLogs('newer'), 10000); }
+    if (!wanted && adm.logs.timer) { clearInterval(adm.logs.timer); adm.logs.timer = null; adm.logs.rows = null; }
+  }
+
   // --- Monitoring ---
   function upFor(seconds) {
     if (seconds < 60) return seconds + ' s';
@@ -1101,8 +1202,9 @@
     const body = $('adminBody');
     const top = $('admin').scrollTop;
     body.replaceChildren();
-    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards, monitor: renderMonitor, payments: renderPayments })[adm.tab](body);
+    ({ dashboard: renderDashboard, users: renderUsers, roles: renderRoles, menus: renderMenus, cards: renderCards, monitor: renderMonitor, payments: renderPayments, logs: renderLogs })[adm.tab](body);
     syncMonitorTimer();
+    syncLogTimer();
     $('admin').scrollTop = top;
   }
   // Remet le menu de gauche de l'application, en gardant le menu qui était ouvert et la recherche.
@@ -1140,6 +1242,7 @@
     adm.open = false;
     adm.dirty = false;
     syncMonitorTimer();
+    syncLogTimer();
     document.body.classList.remove('adminMode');
     $('admin').hidden = true;
     $('adminLabel').textContent = 'Administration';

@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('lanceur', {
   winToggleMax: () => ipcRenderer.invoke('win-toggle-max'),
   winClose: () => ipcRenderer.invoke('win-close'),
   onWinState: (cb) => ipcRenderer.on('win-state', (_e, data) => cb(data)),
+  adminLogs: (params) => ipcRenderer.invoke('admin-logs', params),
   settings: () => ipcRenderer.invoke('settings-get'),
   saveSettings: (next) => ipcRenderer.invoke('settings-set', next),
   onLive: (cb) => ipcRenderer.on('live', (_e, data) => cb(data)),

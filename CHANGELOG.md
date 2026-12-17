@@ -6,6 +6,10 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+### Ajouté
+- Administration, section Journal : chaque connexion, changement de profil, action d'administration, achat et ouverture de carte y laisse une ligne (date, catégorie, compte, détail, adresse IP). Recherche, filtre par catégorie, arrivée automatique des nouvelles lignes, affichage par tranches de 100. Demande l'API 1.3.0.
+- L'application signale au serveur les cartes ouvertes, les liens copiés, son ouverture et les mises à jour lancées.
+
 ## [1.2.0-beta.5] - 2026-12-17
 
 ### Modifié

@@ -251,6 +251,7 @@ function startEvents() {
 }
 
 // Charge le compte et ses cartes avec le jeton courant.
+let openLogged = false;
 async function loadAccount() {
   if (!token) return signedOut();
   const r = await api('GET', '/catalog');
@@ -258,6 +259,8 @@ async function loadAccount() {
     user = cleanUser(r.data.user);
     catalog = buildCatalog(r.data.menus);
     startEvents();
+    // Une ligne « Application ouverte » par lancement, une fois le compte reconnu.
+    if (!openLogged) { openLogged = true; track('app.ouverte', 'version ' + app.getVersion()); }
     return publicState('in');
   }
   if (r.status === 401) {
@@ -275,6 +278,14 @@ async function authenticate(pathname, body) {
   }
   return { state: 'out', message: (r.data && r.data.message) || 'Connexion impossible. Réessayez.' };
 }
+
+// Journal d'activité : l'application signale ce que le serveur ne peut pas voir (carte ouverte, lien copié…).
+// Envoi sans attendre la réponse : un échec ne gêne jamais l'action elle-même.
+function track(action, detail) {
+  if (!token) return;
+  api('POST', '/log', { action, detail: String(detail || '').slice(0, 200) }).catch(() => {});
+}
+const cardLabel = (card) => card.title + (card.host ? ' (' + card.host + ')' : '');
 
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -452,6 +463,7 @@ function setupUpdates() {
   ipcMain.handle('update-check', () => checkForUpdate(true));
   ipcMain.handle('update-install', () => {
     if (!updater || updateState.state !== 'available') return;
+    track('maj.installation', app.getVersion() + ' → ' + updateState.version);
     setUpdate({ state: 'downloading', version: updateState.version, percent: 0 });
     updater.downloadUpdate().catch(() => setUpdate({ state: 'error' }));
   });
@@ -521,6 +533,22 @@ if (!app.requestSingleInstanceLock()) {
     }
     return { ok: false, message: (r.data && r.data.message) || 'Action impossible. Réessayez.' };
   });
+  // Journal d'activité (administration) : lecture seule, avec filtres. Seuls ces paramètres partent vers le serveur.
+  ipcMain.handle('admin-logs', async (_e, params) => {
+    const p = params || {};
+    const query = new URLSearchParams();
+    ['before', 'after', 'limit'].forEach((k) => { if (Number.isInteger(p[k]) && p[k] > 0) query.set(k, String(p[k])); });
+    if (/^[a-z]{1,16}$/.test(String(p.category || ''))) query.set('category', String(p.category));
+    if (p.q) query.set('q', String(p.q).slice(0, 80));
+    const r = await api('GET', '/admin/logs?' + query.toString(), null);
+    if (r.status === 200) return { ok: true, data: r.data };
+    if (r.status === 401) {
+      saveToken(null);
+      return { ok: false, expired: true, ...signedOut('Votre session a expiré. Reconnectez-vous.') };
+    }
+    if (r.status === 404) return { ok: false, message: "Le journal demande l'API 1.3.0 ou plus récente : mettez le serveur à jour." };
+    return { ok: false, message: (r.data && r.data.message) || 'Journal indisponible. Réessayez.' };
+  });
   // Boutique : les offres et les prix viennent du serveur. Le paiement s'ouvre dans le navigateur de l'utilisateur,
   // sur le site de PayPal uniquement.
   ipcMain.handle('shop-info', async () => {
@@ -567,12 +595,14 @@ if (!app.requestSingleInstanceLock()) {
     const card = catalog.cards[id];
     if (!card || !card.url) return false;
     shell.openExternal(card.url);
+    track('carte.navigateur', cardLabel(card));
     return true;
   });
   ipcMain.handle('view-open', (_e, id, bounds) => {
     const card = catalog.cards[id];
     if (!card || !card.url || !win) return false;
     openView(card.url, bounds);
+    track('carte.ouverte', cardLabel(card));
     return true;
   });
   ipcMain.handle('view-bounds', (_e, bounds) => { if (view) view.setBounds(cleanBounds(bounds)); });
@@ -590,6 +620,7 @@ if (!app.requestSingleInstanceLock()) {
     const card = catalog.cards[id];
     if (!card || !card.url) return false;
     clipboard.writeText(card.url);
+    track('carte.lien_copie', cardLabel(card));
     return true;
   });
 

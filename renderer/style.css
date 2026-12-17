@@ -255,6 +255,20 @@ p.hint{margin:0}
 .btn.ghost{border-color:transparent;background:none;color:#b9acff}
 .btn.ghost:hover{background:rgba(143,123,255,.14);border-color:transparent;color:#d9d2ff}
 .amore{align-self:center;margin-top:6px}
+/* Journal : une ligne dense par action ; la catégorie se lit à la couleur de sa pastille. */
+.logRow{flex-wrap:nowrap;padding:7px 14px;gap:12px}
+.logWhen{flex:none;min-width:66px;font-variant-numeric:tabular-nums}
+.logCat{flex:none;min-width:104px;text-align:center}
+.logWho{flex:none;width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logDetail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dcd7f5}
+.logRow:hover .logDetail{white-space:normal;overflow-wrap:anywhere}
+.logIp{flex:none;opacity:.75}
+.cat-auth .logCat{color:#9cc8ff;border-color:rgba(156,200,255,.35)}
+.cat-compte .logCat{color:#b9acff;border-color:rgba(143,123,255,.4)}
+.cat-admin .logCat{color:var(--gold);border-color:rgba(234,196,103,.4)}
+.cat-boutique .logCat{color:var(--good);border-color:rgba(98,214,148,.4)}
+.cat-app .logCat{color:var(--muted)}
+.cat-systeme .logCat{color:#ffb3a8;border-color:rgba(255,138,128,.35)}
 #adminBody{display:flex;flex-direction:column;gap:12px;max-width:1000px}
 .arow{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:13px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .arow.col{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:14px;padding:18px;border-radius:var(--r-panel)}
