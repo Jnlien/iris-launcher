@@ -6,6 +6,8 @@ MAJEUR (changement incompatible), MINEUR (nouveauté), CORRECTIF (correction ou 
 
 ## [Non publié]
 
+## [1.2.0-beta.7] - 2026-12-17
+
 ### Ajouté
 - Aperçu d'un rôle : dans Administration > Rôles, « Aperçu » affiche l'application telle qu'un compte de ce rôle la voit (menus et cartes verrouillés compris), avec un bandeau « Quitter l'aperçu ». Demande l'API 1.5.0.
 - Rôles : couleur de pastille, description et niveau d'accès (un rôle créé peut ouvrir le contenu Premium ou Premium+) ; chaque ligne indique le nombre de comptes, de menus et de cartes ; la fiche d'un rôle liste ses comptes, ses menus et ses cartes réservés.
